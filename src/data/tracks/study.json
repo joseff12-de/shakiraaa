@@ -1,0 +1,1081 @@
+{
+ "id": "study",
+ "name": {
+  "en": "The Study",
+  "ru": "Кабинет"
+ },
+ "time": "05:55",
+ "blurb": {
+  "en": "First light on a collector's desk. Thread the encyclopaedia canyon, round the unfinished game, and don't look at the cat.",
+  "ru": "Первый луч на столе коллекционера. Каньон из энциклопедий, вираж вокруг недоигранной партии — и не смотрите на кота."
+ },
+ "laps": 3,
+ "table": {
+  "w": 31,
+  "d": 17,
+  "thick": 0.6,
+  "surface": "smoked_walnut_veneer",
+  "tile": 7
+ },
+ "road": {
+  "width": 1.65,
+  "points": [
+   [
+    -3,
+    7.2
+   ],
+   [
+    2.2,
+    7.25
+   ],
+   [
+    7,
+    7.2
+   ],
+   [
+    10.6,
+    6.45
+   ],
+   [
+    13.0,
+    4.4
+   ],
+   [
+    14.05,
+    1.3
+   ],
+   [
+    13.9,
+    -1.8
+   ],
+   [
+    12.6,
+    -4.4
+   ],
+   [
+    10.0,
+    -5.5
+   ],
+   [
+    6.5,
+    -5.35
+   ],
+   [
+    2,
+    -5.35
+   ],
+   [
+    -2.5,
+    -5.35
+   ],
+   [
+    -5.2,
+    -4.75
+   ],
+   [
+    -8,
+    -4.4
+   ],
+   [
+    -10.8,
+    -4.7
+   ],
+   [
+    -13.0,
+    -4.0
+   ],
+   [
+    -13.95,
+    -2.3
+   ],
+   [
+    -13.9,
+    -0.3
+   ],
+   [
+    -13.666,
+    0.575
+   ],
+   [
+    -13.025,
+    1.216
+   ],
+   [
+    -12.15,
+    1.45
+   ],
+   [
+    -11.275,
+    1.216
+   ],
+   [
+    -10.634,
+    0.575
+   ],
+   [
+    -10.4,
+    -0.3
+   ],
+   [
+    -10.274,
+    -0.831
+   ],
+   [
+    -9.917,
+    -1.367
+   ],
+   [
+    -9.381,
+    -1.724
+   ],
+   [
+    -8.75,
+    -1.85
+   ],
+   [
+    -6.6,
+    -1.75
+   ],
+   [
+    -3.4,
+    -1.35
+   ],
+   [
+    0,
+    -1.55
+   ],
+   [
+    3.5,
+    -1.62
+   ],
+   [
+    5.6,
+    -1.98
+   ],
+   [
+    8.75,
+    -2.05
+   ],
+   [
+    9.55,
+    -1.836
+   ],
+   [
+    10.136,
+    -1.25
+   ],
+   [
+    10.35,
+    -0.45
+   ],
+   [
+    10.35,
+    2.95
+   ],
+   [
+    10.136,
+    3.75
+   ],
+   [
+    9.55,
+    4.336
+   ],
+   [
+    8.75,
+    4.55
+   ],
+   [
+    6.6,
+    4.6
+   ],
+   [
+    4.2,
+    4.4
+   ],
+   [
+    2.2,
+    3.5
+   ],
+   [
+    0.4,
+    2.1
+   ],
+   [
+    -1.8,
+    1.6
+   ],
+   [
+    -3.9,
+    2.3
+   ],
+   [
+    -5.8,
+    3.5
+   ],
+   [
+    -8.6,
+    4.1
+   ],
+   [
+    -12.25,
+    4.1
+   ],
+   [
+    -13.025,
+    4.308
+   ],
+   [
+    -13.592,
+    4.875
+   ],
+   [
+    -13.8,
+    5.65
+   ],
+   [
+    -13.592,
+    6.425
+   ],
+   [
+    -13.025,
+    6.992
+   ],
+   [
+    -12.25,
+    7.2
+   ],
+   [
+    -9,
+    7.2
+   ]
+  ],
+  "tape": "#2a62a0"
+ },
+ "props": [
+  {
+   "asset": "book_encyclopedia_set_01",
+   "pos": [
+    2.6,
+    0.0,
+    -7.2
+   ]
+  },
+  {
+   "asset": "book_encyclopedia_set_01__book01",
+   "pos": [
+    -0.62,
+    0.0,
+    -7.2
+   ],
+   "rotY": 2
+  },
+  {
+   "asset": "book_encyclopedia_set_01__book01",
+   "pos": [
+    -1.06,
+    0.0,
+    -7.22
+   ],
+   "rotY": -1
+  },
+  {
+   "asset": "book_encyclopedia_set_01__book01",
+   "pos": [
+    -1.813,
+    0.047,
+    -7.2
+   ],
+   "rot": [
+    0,
+    0,
+    -14
+   ]
+  },
+  {
+   "asset": "book_encyclopedia_set_01",
+   "pos": [
+    0.5,
+    0.0,
+    -3.55
+   ],
+   "rotY": 180
+  },
+  {
+   "asset": "book_encyclopedia_set_01__book01",
+   "pos": [
+    3.7,
+    0.0,
+    -3.57
+   ],
+   "rotY": 179
+  },
+  {
+   "asset": "book_encyclopedia_set_01__book01",
+   "pos": [
+    4.12,
+    0.0,
+    -3.57
+   ],
+   "rotY": 181
+  },
+  {
+   "asset": "book_encyclopedia_set_01__book01",
+   "pos": [
+    -2.993,
+    0.047,
+    -3.47
+   ],
+   "rotY": 180,
+   "rot": [
+    0,
+    0,
+    14
+   ]
+  },
+  {
+   "asset": "marble_bust_01",
+   "pos": [
+    -6.6,
+    0.0,
+    -6.95
+   ],
+   "rotY": 14,
+   "scale": 0.95
+  },
+  {
+   "asset": "standing_picture_frame_02",
+   "pos": [
+    -9.1,
+    0.0,
+    -7.2
+   ],
+   "rotY": -62
+  },
+  {
+   "asset": "postcard_set_01__postcard_07",
+   "pos": [
+    -8.966,
+    0.8,
+    -6.948
+   ],
+   "rotY": 28,
+   "rot": [
+    -7,
+    0,
+    0
+   ],
+   "collider": "none"
+  },
+  {
+   "asset": "concrete_cat_statue",
+   "pos": [
+    -12.9,
+    0.0,
+    -6.9
+   ],
+   "rotY": 38,
+   "scale": 1.05
+  },
+  {
+   "asset": "dutch_ship_medium",
+   "pos": [
+    7.703,
+    0.0,
+    -7.343
+   ],
+   "rotY": 184,
+   "scale": 0.027
+  },
+  {
+   "asset": "industrial_pipe_lamp",
+   "pos": [
+    13.3,
+    0.0,
+    -7.0
+   ],
+   "rotY": -38,
+   "scale": 1.5
+  },
+  {
+   "asset": "chess_set__board",
+   "pos": [
+    7.07,
+    0.0,
+    1.27
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_king_white",
+   "pos": [
+    8.201,
+    0.135,
+    -0.313
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_queen_black",
+   "pos": [
+    6.844,
+    0.135,
+    1.496
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_knight_black_01",
+   "pos": [
+    7.749,
+    0.135,
+    1.044
+   ],
+   "rotY": 150,
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_white_01",
+   "pos": [
+    8.201,
+    0.135,
+    0.139
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_white_01",
+   "pos": [
+    8.653,
+    0.135,
+    0.139
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_white_01",
+   "pos": [
+    7.749,
+    0.135,
+    0.591
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_white_01",
+   "pos": [
+    6.844,
+    0.135,
+    1.044
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_white_01",
+   "pos": [
+    5.487,
+    0.135,
+    0.139
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_black_01",
+   "pos": [
+    5.487,
+    0.135,
+    2.401
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_black_01",
+   "pos": [
+    5.939,
+    0.135,
+    2.401
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_black_01",
+   "pos": [
+    7.296,
+    0.135,
+    1.949
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_black_01",
+   "pos": [
+    8.201,
+    0.135,
+    2.401
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_black_01",
+   "pos": [
+    8.653,
+    0.135,
+    1.949
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "vintage_microscope",
+   "pos": [
+    -7.2,
+    0.0,
+    1.1
+   ],
+   "rotY": 200
+  },
+  {
+   "asset": "alarm_clock_01",
+   "pos": [
+    1.1,
+    0.0,
+    5.3
+   ],
+   "rotY": -70
+  },
+  {
+   "asset": "book_encyclopedia_set_01__book01",
+   "pos": [
+    -1.333,
+    0.193,
+    3.571
+   ],
+   "rotY": 72,
+   "rot": [
+    0,
+    0,
+    90
+   ]
+  },
+  {
+   "asset": "book_encyclopedia_set_01__book01",
+   "pos": [
+    -0.837,
+    0.58,
+    3.841
+   ],
+   "rotY": 50,
+   "rot": [
+    0,
+    0,
+    90
+   ]
+  },
+  {
+   "asset": "carved_wooden_elephant",
+   "pos": [
+    -1.55,
+    0.774,
+    4.75
+   ],
+   "rotY": -35
+  },
+  {
+   "asset": "magnifying_glass_01",
+   "pos": [
+    -5.479,
+    0.134,
+    4.923
+   ],
+   "rotY": 78,
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  {
+   "asset": "vintage_stapler",
+   "pos": [
+    -6.2,
+    0.0,
+    -3.08
+   ],
+   "rotY": 4
+  },
+  {
+   "asset": "stationery_supplies__pencil_new_a",
+   "pos": [
+    -8.4,
+    0.0,
+    -3.05
+   ],
+   "rotY": 4
+  },
+  {
+   "asset": "stationery_supplies__pencil_new_a",
+   "pos": [
+    4.9,
+    0.0,
+    5.75
+   ],
+   "rotY": 6
+  },
+  {
+   "asset": "stationery_supplies__pencil_new_a",
+   "pos": [
+    -9.8,
+    0.0,
+    5.6
+   ],
+   "rotY": -4
+  },
+  {
+   "asset": "office_notepads__sticky_stack",
+   "pos": [
+    -10.1,
+    0.0,
+    2.4
+   ],
+   "rotY": 18
+  },
+  {
+   "asset": "office_notepads__a4_b",
+   "pos": [
+    -3.4,
+    0.006,
+    0.2
+   ],
+   "rotY": 24,
+   "collider": "none"
+  },
+  {
+   "asset": "postcard_set_01__postcard_07",
+   "pos": [
+    5.753,
+    0.013,
+    7.502
+   ],
+   "rotY": 17,
+   "rot": [
+    -90,
+    0,
+    0
+   ],
+   "collider": "none"
+  },
+  {
+   "asset": "postcard_set_01__postcard_07",
+   "pos": [
+    -12.522,
+    0.013,
+    -1.124
+   ],
+   "rotY": -25,
+   "rot": [
+    -90,
+    0,
+    0
+   ],
+   "collider": "none"
+  },
+  {
+   "asset": "postcard_set_01__postcard_07",
+   "pos": [
+    12.555,
+    0.013,
+    3.162
+   ],
+   "rotY": 60,
+   "rot": [
+    -90,
+    0,
+    0
+   ],
+   "collider": "none"
+  },
+  {
+   "asset": "stationery_supplies__pencilcup",
+   "pos": [
+    12.05,
+    0.0,
+    0.9
+   ]
+  },
+  {
+   "asset": "stationery_supplies__pencil_new_a",
+   "pos": [
+    12.275,
+    1.004,
+    0.912
+   ],
+   "rotY": 20,
+   "rot": [
+    0,
+    0,
+    79
+   ],
+   "collider": "none"
+  },
+  {
+   "asset": "stationery_supplies__pencil_new_a",
+   "pos": [
+    11.874,
+    1.012,
+    0.737
+   ],
+   "rotY": 140,
+   "rot": [
+    0,
+    0,
+    81
+   ],
+   "collider": "none"
+  },
+  {
+   "asset": "stationery_supplies__pencil_new_a",
+   "pos": [
+    11.978,
+    0.996,
+    1.168
+   ],
+   "rotY": 260,
+   "rot": [
+    0,
+    0,
+    77
+   ],
+   "collider": "none"
+  },
+  {
+   "asset": "chess_set__piece_knight_black_01",
+   "pos": [
+    3.75,
+    0.0,
+    0.55
+   ],
+   "rotY": 200,
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_queen_black",
+   "pos": [
+    3.95,
+    0.159,
+    0.896
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_black_01",
+   "pos": [
+    3.35,
+    0.0,
+    1.05
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_black_01",
+   "pos": [
+    3.7,
+    0.0,
+    1.75
+   ],
+   "scale": 0.78
+  }
+ ],
+ "dynamics": [
+  {
+   "asset": "chess_set__piece_pawn_white_01",
+   "pos": [
+    11.6,
+    0,
+    3.3
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_white_01",
+   "pos": [
+    11.9,
+    0,
+    2.7
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_white_01",
+   "pos": [
+    12.0,
+    0,
+    -0.3
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_white_01",
+   "pos": [
+    9.6,
+    0,
+    -3.4
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_black_01",
+   "pos": [
+    8.6,
+    0,
+    -3.5
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_black_01",
+   "pos": [
+    -8.9,
+    0,
+    -2.6
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_black_01",
+   "pos": [
+    -12.0,
+    0,
+    -0.6
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "chess_set__piece_pawn_black_01",
+   "pos": [
+    -0.4,
+    0,
+    3.7
+   ],
+   "scale": 0.78
+  },
+  {
+   "asset": "stationery_supplies__eraser",
+   "pos": [
+    -4.4,
+    0,
+    -2.85
+   ],
+   "rotY": 30
+  },
+  {
+   "asset": "stationery_supplies__eraser",
+   "pos": [
+    3.1,
+    0,
+    5.3
+   ],
+   "rotY": -20
+  },
+  {
+   "asset": "stationery_supplies__eraser",
+   "pos": [
+    -11.9,
+    0,
+    5.5
+   ],
+   "rotY": 60
+  },
+  {
+   "asset": "stationery_supplies__pencil_new_a",
+   "pos": [
+    -4.3,
+    0,
+    -3.55
+   ],
+   "rotY": 40
+  },
+  {
+   "asset": "stationery_supplies__pencil_new_a",
+   "pos": [
+    -6.6,
+    0,
+    5.4
+   ],
+   "rotY": -30
+  },
+  {
+   "asset": "stationery_supplies__pencil_new_a",
+   "pos": [
+    -5.2,
+    0,
+    0.6
+   ],
+   "rotY": 70
+  },
+  {
+   "asset": "office_notepads__sticky_stack",
+   "pos": [
+    -10.6,
+    0,
+    -2.6
+   ],
+   "rotY": 20
+  },
+  {
+   "asset": "office_notepads__sticky_stack",
+   "pos": [
+    -11.7,
+    0,
+    2.6
+   ],
+   "rotY": 50
+  },
+  {
+   "asset": "office_notepads__sticky_stack",
+   "pos": [
+    12.2,
+    0,
+    -1.1
+   ],
+   "rotY": 10
+  }
+ ],
+ "ramps": [
+  {
+   "pos": [
+    1.58,
+    -5.353
+   ],
+   "rotY": -90.9,
+   "length": 2.0,
+   "width": 1.45,
+   "height": 0.36,
+   "look": "book"
+  }
+ ],
+ "boosts": [
+  {
+   "pos": [
+    3.399,
+    7.264
+   ],
+   "rotY": 88.9
+  },
+  {
+   "pos": [
+    -10.002,
+    -4.674
+   ],
+   "rotY": -97.3
+  },
+  {
+   "pos": [
+    1.207,
+    -1.567
+   ],
+   "rotY": 89.9
+  }
+ ],
+ "lights": {
+  "key": {
+   "type": "sun",
+   "pos": [
+    -21,
+    8.6,
+    2.2
+   ],
+   "target": [
+    0,
+    0,
+    0.55
+   ],
+   "color": "#ffae6e",
+   "intensity": 8.5,
+   "gobo": "window"
+  },
+  "fills": [
+   {
+    "type": "area",
+    "pos": [
+     -12,
+     13,
+     -15
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "color": "#5f8dff",
+    "intensity": 2.2,
+    "size": [
+     16,
+     10
+    ]
+   },
+   {
+    "type": "spot",
+    "pos": [
+     12.4,
+     5.2,
+     -6.2
+    ],
+    "target": [
+     9.6,
+     0,
+     -3.0
+    ],
+    "color": "#ffc766",
+    "intensity": 45,
+    "angle": 58,
+    "penumbra": 0.8
+   },
+   {
+    "type": "area",
+    "pos": [
+     14,
+     10,
+     14
+    ],
+    "target": [
+     2,
+     0,
+     0
+    ],
+    "color": "#8f9dff",
+    "intensity": 1.0,
+    "size": [
+     12,
+     8
+    ]
+   }
+  ],
+  "env": {
+   "file": "reading_room.hdr",
+   "intensity": 0.28,
+   "rotY": 205,
+   "background": 0.07
+  }
+ },
+ "grade": {
+  "exposure": 1.2,
+  "lift": [
+   0.004,
+   0.006,
+   0.014
+  ],
+  "gain": [
+   1.04,
+   1.0,
+   0.96
+  ],
+  "saturation": 1.06,
+  "vignette": 0.32,
+  "bloom": 0.35,
+  "focusTint": "#ffd9b0"
+ },
+ "music": "study"
+}
