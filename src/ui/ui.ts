@@ -162,7 +162,7 @@ export class UI {
     const t = this.t, g = this.invite;
     const go = (mode: Mode) => { this.sel.mode = mode; this.ghost = null; this.screen('track'); };
     const other = this.lang === 'en' ? 'ru' : 'en';
-    return h('section', { class: 'title' },
+    return h('section', { class: g ? 'title has-invite' : 'title' },
       h('div', { class: 'title-top' }, h('h1', { class: 'title-logo', html: logo() }), h('p', { class: 'title-tag' }, t.tagline)),
       h('nav', { class: 'title-nav' },
         g && h('div', { class: 'invite paper' }, h('strong', {}, t.challengeFrom(g.name || t.namePlaceholder)), h('span', {}, t.challengeBody(fmt(g.time), loc(this.track(g.track).name, this.lang))),
@@ -277,10 +277,10 @@ export class UI {
         h('div', { class: 'slip-h' }, h('span', {}, time ? t.resultTime : t.resultRace), h('span', {}, `${loc(d.name, L)}, ${d.time}`)),
         h('h2', { class: 'slip-t' }, head), rows,
         h('div', { class: 'slip-f' },
-          !time && h('span', {}, t.bestLap, h('b', {}, fmt(r.bestLap)), r.newBest && h('u', {}, t.newBest)),
+          !time && h('span', {}, t.bestLap, h('b', {}, fmt(r.bestLap)), r.newBest && h('u', {}, t.isNew)),
           r.beatGhost && h('span', { class: 'slip-g' }, r.beatGhost.delta < 0 ? t.beat(r.beatGhost.name, Math.abs(r.beatGhost.delta).toFixed(2)) : t.lostTo(r.beatGhost.name, r.beatGhost.delta.toFixed(2))),
           !time && h('span', { class: 'slip-m' }, r.medal ? this.medalsRow(r.medal) : null, r.medal ? t.medalsWon(r.medal) : t.noMedal)),
-        showStamp && h('div', { class: 'slip-stamp', html: stamp(time ? fmt(r.bestLap, 1) : t.place(r.rank), `Small Hours ${d.time}`, r.rank === 2 && !time ? '#17213a' : '#c8381f') }))),
+        showStamp && h('div', { class: 'slip-stamp', html: stamp(time ? d.time : t.place(r.rank), time ? `Small Hours ${loc(d.name, L)}` : `Small Hours ${d.time}`, r.rank === 2 && !time ? '#17213a' : '#c8381f') }))),
       h('nav', { class: 'results-a' },
         ...r.unlocked.map((id) => { const c = this.cars.find((x) => x.id === id)!; return h('button', { type: 'button', class: 'ticket', 'data-id': `new-${id}`, onclick: () => { this.cb.sfx('click'); this.sel.car = this.cars.indexOf(c); this.sel.color = c.colors[0].paint; this.keepCar(); garage(); } }, h('small', {}, t.unlocked), h('b', {}, loc(c.name, L)), h('i', { html: windKey() })); }),
         time ? h('div', { class: 'share' }, this.btn(t.share, () => void this.share(status, d, r), { cls: 'b-red b-l', id: 'share', auto: true }), status)

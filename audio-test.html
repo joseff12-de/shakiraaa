@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>SMALL HOURS - audio test</title>
+<style>body{font:15px/1.5 Georgia,serif;background:#1d1712;color:#e9dcc4;margin:2rem;max-width:44rem}button{font:inherit;margin:.2rem;padding:.3rem .8rem;background:#3a2c20;color:inherit;border:1px solid #6b5239;border-radius:3px;cursor:pointer}pre{white-space:pre-wrap}</style>
+<h1>Audio test</h1>
+<p>Drives AudioSys with a scripted fake race. "Play" is live; <code>window.renderRace(track, opts)</code> renders the same script offline.</p>
+<div id="b"></div><pre id="log"></pre>
+<script type="module">
+import { AudioSys } from './src/audio/audio.ts';
+const errors = []; const warn = console.warn; console.warn = (...a) => { errors.push(a.map(String).join(' ')); warn(...a); };
+addEventListener('error', (e) => errors.push(e.message)); addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
+
+const car = (index) => ({ index, carId: 'x', color: '#fff', isPlayer: index === 0, isGhost: false, name: 'c' + index, x: index, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, vx: 0, vy: 0, vz: 0, speed: 0, slip: 0, steer: 0, throttle: 0, brake: 0, grounded: true, onRoad: true, drifting: false, driftDir: 0, driftCharge: 0, driftLevel: 0, boost: 0, lap: 1, s: 0, progress: 0, rank: 1, finished: false, finishTime: 0, lapTimes: [], wrongWay: false, respawn: 0 });
+const SCRIPT = [
+  [0.5, { type: 'countdown', n: 3 }], [1.5, { type: 'countdown', n: 2 }], [2.5, { type: 'countdown', n: 1 }], [3.5, { type: 'countdown', n: 0 }],
+  [3.6, { type: 'boost', car: 0, source: 'start', level: 2 }], [5.6, { type: 'hit', car: 0, other: 1, x: 0, y: .1, z: 0, nx: 1, nz: 0, impulse: 1.6 }], [6.4, { type: 'driftStart', car: 0 }],
+  [7.2, { type: 'driftLevel', car: 0, level: 1 }], [8, { type: 'driftLevel', car: 0, level: 2 }], [8.8, { type: 'driftLevel', car: 0, level: 3 }], [9.2, { type: 'driftEnd', car: 0, level: 3 }], [9.2, { type: 'boost', car: 0, source: 'drift', level: 3 }],
+  [10.6, { type: 'rank', car: 0, from: 3, to: 2 }], [11.2, { type: 'hit', car: 0, other: -1, x: 0, y: .1, z: 0, nx: 1, nz: 0, impulse: 4.2 }], [11.3, { type: 'knock', car: 0, asset: 'chess_set__piece_pawn', x: 0, y: 0, z: 1, impulse: 2 }], [11.5, { type: 'knock', car: 0, asset: 'hex_nut', x: 1, y: 0, z: 1, impulse: 1.4 }], [11.8, { type: 'knock', car: 1, asset: 'tea_cup', x: 3, y: 0, z: 2, impulse: 2 }],
+  [12.8, { type: 'jump', car: 0 }], [13.3, { type: 'land', car: 0, impulse: 2.4 }], [14.6, { type: 'boost', car: 0, source: 'pad', level: 1 }], [15.6, { type: 'boost', car: 1, source: 'drift', level: 2 }], [16.4, { type: 'lap', car: 0, lap: 2, time: 20, best: true }], [17, { type: 'finalLap', car: 0 }],
+  [18.6, { type: 'fall', car: 0 }], [19.6, { type: 'respawn', car: 0 }], [21.5, { type: 'finish', car: 0, rank: 1, time: 60 }], [22.4, { type: 'finish', car: 2, rank: 2, time: 61 }],
+];
+function fakeRace(id) { return { def: { id }, path: null, mode: 'race', laps: 3, cars: [0, 1, 2, 3].map(car), debris: [], time: 0, phase: 'countdown' }; }
+function pose(r, t) {
+  const c = r.cars[0]; r.phase = t < 3.5 ? 'countdown' : t < 21.5 ? 'running' : 'finished'; r.time = Math.max(0, t - 3.5);
+  c.throttle = t < 1 ? 0 : t > 18.6 && t < 20 ? 0 : 1;
+  c.boost = Math.max(0, t > 9.2 && t < 10.6 ? 1 - (t - 9.2) / 1.4 : t > 14.6 && t < 15.6 ? 1 - (t - 14.6) : t > 3.6 && t < 4.4 ? .7 : 0);
+  let v = t < 3.5 ? 0 : 5.5 * (1 - Math.exp(-(t - 3.5) / 1.1)); if (t > 11.2 && t < 12.6) v *= .4 + .6 * (t - 11.2) / 1.4; if (t > 18.6) v = t < 20 ? 0 : 5.5 * (1 - Math.exp(-(t - 20) / 1.1));
+  c.speed = v * (1 + .36 * c.boost); c.drifting = t > 6.4 && t < 9.2; c.slip = c.drifting ? 1.7 : .1; const q = Math.max(0, t - 6.4) / .8; c.driftLevel = c.drifting ? Math.min(3, Math.floor(q)) : 0; c.driftCharge = c.drifting ? q % 1 : 0;
+  c.grounded = !(t > 12.8 && t < 13.3) && !(t > 18.6 && t < 19.6); c.onRoad = !(t > 16.2 && t < 18); c.respawn = t > 18.6 && t < 19.6 ? 1 : 0; c.finished = t > 21.5;
+  c.z += c.speed / 30; c.vz = c.speed;
+  for (const o of r.cars.slice(1)) { const k = o.index; o.speed = t < 3.5 ? 0 : 5 + Math.sin(t * .7 + k); o.z = c.z + Math.sin(t * .8 + k * 2) * 4; o.x = (k - 2) * .8 + .4; o.vz = c.speed + Math.cos(t * .8 + k * 2) * 3.2; o.throttle = 1; o.boost = 0; }
+  return { x: 0, y: 1.1, z: c.z - 2.4, yaw: 0 };
+}
+/** Offline render -> {pcm:[Float32Array L,R], errors}. opts: {music,sfx,dur,missing} */
+window.renderRace = async (id, o = {}) => {
+  errors.length = 0; const dur = o.dur ?? 25, sr = 44100, ctx = new OfflineAudioContext(2, dur * sr, sr);
+  const a = new AudioSys(ctx, o.missing ? './nope/' : undefined), r = fakeRace(id); a.setVolumes(o.music ?? .7, o.sfx ?? .8); a.setRace(r); a.music(id); await a.unlock();
+  await new Promise((s) => setTimeout(s, o.missing ? 300 : 2500));
+  let i = 0; const HZ = 30;
+  for (let k = 1; k < dur * HZ; k++) { const t = k / HZ; ctx.suspend(t).then(() => { const l = pose(r, t); a.update(r, l, 1 / HZ); while (i < SCRIPT.length && SCRIPT[i][0] <= t) a.onEvent(SCRIPT[i++][1], r); ctx.resume(); }); }
+  const b = await ctx.startRendering(); return { pcm: [b.getChannelData(0), b.getChannelData(1)], errors: [...errors] };
+};
+window.renderUi = async () => { errors.length = 0; const K = ['hover', 'click', 'back', 'start', 'locked', 'medal', 'unlock', 'stamp', 'paper', 'zzz'], ctx = new OfflineAudioContext(2, 44100 * 14, 44100), a = new AudioSys(ctx); a.setVolumes(0, .8); a.music('menu'); await a.unlock(); await new Promise((s) => setTimeout(s, 1500));
+  K.forEach((k, i) => ctx.suspend(.5 + i * 1.3).then(() => { a.ui(k); ctx.resume(); })); const b = await ctx.startRendering(); return { pcm: [b.getChannelData(0), b.getChannelData(1)], errors: [...errors] }; };
+// live
+const live = new AudioSys(); window.live = live; window.errors = errors; let run = null; const log = (s) => { document.querySelector('#log').textContent = s; };
+const btn = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = async () => { await live.unlock(); f(); }; document.querySelector('#b').append(b); };
+const play = (id) => { cancelAnimationFrame(run); const r = fakeRace(id); live.setRace(r); live.music(id); const t0 = performance.now(); let i = 0, p = 0; const f = () => { const t = (performance.now() - t0) / 1000 - .8, dt = t - p; p = t; if (t > 0) { const l = pose(r, t); live.update(r, l, dt); while (i < SCRIPT.length && SCRIPT[i][0] <= t) { log(JSON.stringify(SCRIPT[i][1])); live.onEvent(SCRIPT[i++][1], r); } } if (t < 26) run = requestAnimationFrame(f); else { live.setRace(null); live.music('menu'); } }; f(); };
+window.playLive = play;
+for (const id of ['workbench', 'kitchen', 'study']) btn('Race: ' + id, () => play(id));
+btn('Menu music', () => { live.setRace(null); live.music('menu'); }); btn('Pause', () => live.pause(true)); btn('Resume', () => live.pause(false));
+for (const k of ['hover', 'click', 'back', 'start', 'locked', 'medal', 'unlock']) btn(k, () => live.ui(k));
+</script>

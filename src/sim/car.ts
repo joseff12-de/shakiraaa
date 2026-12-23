@@ -22,6 +22,7 @@ export class Car {
   rank = 1; finished = false; finishTime = 0; lapTimes: number[] = [];
   wrong = 0; wrongWay = false; respawn = 0; falling = false; noCollide = 0; resetHeld = false;
   stuckT = 0; stuckS = 0;
+  guide = 0;                         // extra yaw rate from the steering assist (player only)
   speedScale = 1;                    // AI skill / rubber band
   readonly prev = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
   readonly index: number; readonly slot: GridSlot; readonly p: CarParams;
@@ -62,7 +63,7 @@ export function driveCar(c: Car, inp: InputState, w: World, dt: number, emit: (e
   if (c.padCool > 0) c.padCool -= dt;
   let vt = p.vmax * c.speedScale * (c.drafting ? 1 + T.draftSpeed : 1);
   if (!c.onRoad) vt *= T.offRoad;
-  if (c.drifting) vt *= p.driftSpeed;
+  if (c.drifting) vt *= p.driftSpeed; else vt *= 1 - T.scrub * steer * steer;
   const boosting = c.boostT > 0;
   if (boosting) vt = p.vmax * (1 + (T.boostSpeed - 1) * c.boostK) * (c.onRoad ? 1 : 0.94);
 
@@ -127,7 +128,7 @@ export function driveCar(c: Car, inp: InputState, w: World, dt: number, emit: (e
     const av = Math.abs(vf);
     let turn = maxTurn(p, av);
     if (av < 1.2 && (thr > 0.05 || brk > 0.05)) turn = Math.max(turn, T.pivot * (c.contact > 0 ? 1.4 : 0.8)); // toy cars pivot when nudging a wall
-    const want = -steer * turn * (vf < -0.04 ? -1 : 1) * (handling ? 1 : 0.35);
+    const want = -steer * turn * (vf < -0.04 ? -1 : 1) * (handling ? 1 : 0.35) + c.guide;
     c.yawRate += (want - c.yawRate) * Math.min(1, T.yawResponse * dt * (handling ? 1 : 0.4));
     c.yaw = wrapAngle(c.yaw + c.yawRate * dt);
     c.beta *= 1 - Math.min(1, 6 * dt);

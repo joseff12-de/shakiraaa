@@ -48,7 +48,7 @@ function ribbons(pieces: Piece[]): THREE.BufferGeometry {
       const A = pc.pts[k], B = pc.pts[k + 1], sl = cum[k + 1] - cum[k] || 1, t = (uc - cum[k]) / sl, tx = (B[0] - A[0]) / sl, tz = (B[1] - A[1]) / sl, ex = u - uc;
       const x = A[0] + (B[0] - A[0]) * t + tx * ex, z = A[1] + (B[1] - A[1]) * t + tz * ex;
       for (let j = 0; j < 2; j++) { const v = (j * 2 - 1) * hw; pos.push(x + tz * v, 0.0035 + pc.layer * 0.0022, z - tx * v); a.push(u, v, pc.seed, L); b.push(tx, tz, pc.ink, pc.inkOff); }
-      if (i) { const o = base + i * 2; idx.push(o - 2, o - 1, o, o - 1, o + 1, o); }
+      if (i) { const o = base + i * 2; idx.push(o - 2, o, o - 1, o - 1, o, o + 1); }
     }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(a, 4)); g.setAttribute('aI', new THREE.Float32BufferAttribute(b, 4));

@@ -36,7 +36,7 @@ const BASE = './assets/';
 const MAX_CARS = 10;
 
 // Sign conventions of the incoming state (see src/sim). Rotation order is YXZ.
-const PITCH_SIGN = 1; // state.pitch > 0 = nose down (rotation.x)
+const PITCH_SIGN = -1; // state.pitch > 0 = nose up, rotation.x > 0 = nose down
 const ROLL_SIGN = 1; // state.roll > 0 = +X side up
 const STEER_SIGN = -1; // state.steer > 0 = right = yaw decreases
 
@@ -178,7 +178,7 @@ class Shadows {
           gl_FragColor = vec4(0.0, 0.0, 0.0, a * vI.w); if (gl_FragColor.a < 0.004) discard; }`,
     });
     this.mesh = new THREE.Mesh(this.geo, mat);
-    this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.mesh.name = 'car-shadows';
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mesh.name = 'car-shadows';
   }
   begin() { this.n = 0; }
   push(m: THREE.Matrix4, hx: number, hz: number, height: number, alpha: number, t: Template | null) {
@@ -225,7 +225,7 @@ class Pools {
           gl_FragColor = vec4(vC.rgb * I * edge, 1.0); }`,
     });
     this.mesh = new THREE.Mesh(this.geo, mat);
-    this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mesh.name = 'light-pools';
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.name = 'light-pools';
   }
   begin() { this.n = 0; }
   push(m: THREE.Matrix4, r: number, g: number, b: number, width: number, length: number, lamp: number, tail: boolean) {
@@ -297,7 +297,7 @@ class CarView {
   private roll = 0; private rollV = 0; private pitch = 0; private pitchV = 0; private heave = 0; private heaveV = 0; private sq = 0; private sqV = 0;
   private latA = 0; private longA = 0; private prevSpeed = 0; private prevYaw = 0; private prevVy = 0; private prevGrounded = true; private prevDrift = false;
   private spin = 0; private steer = 0; private brake = 0; private t = Math.random() * 100; private first = true;
-  private respawnMax = 0; lift = 0; private lean = 0; private prevRespawn = 0;
+  lift = 0; private lean = 0; private prevRespawn = 0;
   drop = 0; dropT = 0; // showcase / respawn: placed from above
   color = '';
 
@@ -397,19 +397,16 @@ class CarView {
     }
     this.heave = clamp(this.heave, -0.022, 0.05); this.sq = clamp(this.sq, -0.1, 0.1); this.roll = clamp(this.roll, -0.2, 0.2); this.pitch = clamp(this.pitch, -0.16, 0.16);
 
-    // --- respawn: lowered back by a careful hand, a slight sway, then set down
-    if (c.respawn > 0) {
-      if (this.prevRespawn <= 0 || c.respawn > this.respawnMax) this.respawnMax = c.respawn;
-      const k = clamp(c.respawn / Math.max(this.respawnMax, 0.01), 0, 1); // 1 -> 0
-      this.lift = 0.95 * Math.pow(smooth((k - 0.06) / 0.94), 1.25);
-    } else if (this.prevRespawn > 0) { this.lift = 0; this.heaveV -= 0.22; this.sqV -= 0.9; }
+    // --- respawn: the sim lowers the car from above the road; here it hangs and sways a little from an unseen hand, then is set down
+    const held = c.respawn > 0 && c.vy === 0 && c.y >= 0 ? clamp(c.y * 4, 0, 1) : 0;
+    if (c.respawn <= 0 && this.prevRespawn > 0) { this.heaveV -= 0.2; this.sqV -= 0.8; }
     this.prevRespawn = c.respawn;
     if (this.dropT > 0) {
       const before = this.dropT; this.dropT = Math.max(0, this.dropT - dt);
       this.lift = 0.55 * Math.pow(this.dropT / 0.55, 2);
       if (before > 0 && this.dropT === 0) { this.lift = 0; this.nudge(0.55); this.heaveV -= 0.1; }
     }
-    const sway = this.lift > 0 ? Math.min(1, this.lift * 2) : 0;
+    const sway = Math.max(held, this.lift > 0 ? Math.min(1, this.lift * 2) : 0);
 
     // --- write transforms
     const rough = c.onRoad || !c.grounded ? 0 : Math.min(1, Math.abs(c.speed) / 4) * 0.4;

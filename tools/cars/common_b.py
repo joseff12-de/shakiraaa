@@ -14,7 +14,7 @@ except ImportError:
     subprocess.check_call([sys.executable if 'python' in os.path.basename(sys.executable) else os.path.join(sys.prefix, 'bin', 'python3.11'),
                            '-m', 'pip', 'install', '--target', PYLIB, '--no-deps', 'shapely', 'scipy', 'pillow'])
 import numpy as np, shapely, bpy
-import shapely.geometry as sg
+import shapely.geometry as sg, shapely.affinity
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 from mathutils import Vector
@@ -65,7 +65,8 @@ class RBox:
         q[:, 0] = np.clip(p[:, 0], -s.x + rx, s.x - rx)
         q[:, 1] = np.clip(p[:, 1], s.y0 + ryb if ryb else -9, s.y1 - ryt)
         q[:, 2] = np.clip(p[:, 2], s.z0 + rzr, s.z1 - rzf)
-        o = q + r * unit((p - q) / r)
+        e = (p - q) / r; h = np.stack([e[:, 0], e[:, 2]], 1); m = np.abs(h).max(1); l = np.hypot(m, e[:, 1]); l = np.maximum(l, 1e-9)
+        h = unit(h) * (m / l)[:, None]; o = q + r * np.stack([h[:, 0], e[:, 1] / l, h[:, 1]], 1)      # latitude first: b = const stays level round corners
         return s.ffd(o) if s.ffd else o
     def chart(s, f, disp=None):
         def mk(build):
@@ -165,12 +166,13 @@ def offdirs(p, closed):
     else: a, b = np.vstack([n[:1], n]), np.vstack([n, n[-1:]])
     s = a + b; return s / np.maximum((s * s).sum(1, keepdims=True) / 2, .5)
 
-def strip(M, ch, pts, closed, prof, mat, ms=None, ang=42, caps=False, d0=0):
+def strip(M, ch, pts, closed, prof, mat, ms=None, ang=62, caps=False, d0=0, lead=False):
     """Sweep profile [(s,d)] along chart polyline; s = to the right of travel, d = off the surface."""
     pts = A(pts); ms = offdirs(pts, closed) if ms is None else ms; n = len(pts)
     ends = []
-    for q, qn in prof_pieces(prof, ang):
+    for ip, (q, qn) in enumerate(prof_pieces(prof, ang)):
         V, N, U = [], [], []
+        if lead and not ip: qn = qn.copy(); qn[0] = (0, 1)      # leave the panel tangentially
         for (s, d), (ns, nd) in zip(q, qn):
             x = pts + ms * s; nn = ch.N(x)
             m3 = ch.P(x + ms * 3e-4) - ch.P(x - ms * 3e-4); m3 = unit(m3 - nn * (m3 * nn).sum(1, keepdims=True))
@@ -214,10 +216,10 @@ def polys(g):
     if g.is_empty: return []
     return [g] if g.geom_type == 'Polygon' else [p for p in getattr(g, 'geoms', []) if p.geom_type == 'Polygon' and p.area > 1e-7]
 
-def sheet(M, ch, P, mat, ga, gb, edges=None, r=.0016, R=.0025, d0=0, splits=(), matfn=None, tol=9e-5, maxlen=.03, clear=.0035, rect=None):
+def sheet(M, ch, P, mat, ga, gb, edges=None, r=.0016, R=.0025, d0=0, splits=(), matfn=None, tol=2.2e-4, maxlen=.06, clear=.004, rect=None):
     """Trimmed patch. edges = [(feature geom, profile)]: rim profile chosen per nearest feature. None = plain."""
     a0, a1, b0, b1 = rect or ch.rect; box = sg.box(a0, b0, a1, b1); e = 1e-6
-    Q = (P.buffer(-(r + R), quad_segs=6).buffer(R, quad_segs=6) if edges else P).intersection(box)
+    Q = (P.buffer(-(r + R), quad_segs=4).buffer(R, quad_segs=4) if edges else P).intersection(box)
     for q in polys(Q):
         q = orient(q, 1.0); V2, E = [], []
         for ring in [q.exterior] + list(q.interiors):
@@ -239,7 +241,7 @@ def sheet(M, ch, P, mat, ga, gb, edges=None, r=.0016, R=.0025, d0=0, splits=(), 
                 ids = np.r_[np.arange(i, j), j % n] if not closed else np.r_[np.arange(n), 0]
                 if cls[i] < 0:                                      # chart seam: shared stations so neighbours line up
                     ax = 1 if cls[i] in (-1, -2) else 0; g = np.round(c[ids, ax] / .01)
-                    k = [0] + [t for t in range(1, len(ids) - 1) if abs(c[ids[t], ax] - g[t] * .01) < .0016 and g[t] != g[t - 1]] + [len(ids) - 1]
+                    k = [0] + [t for t in range(1, len(ids) - 1) if abs(c[ids[t], ax] - g[t] * .01) < .0016 and g[t] != g[t - 1] and int(g[t]) % 2 == 0] + [len(ids) - 1]
                     for t in k[1:-1]: c[ids[t], ax] = g[t] * .01
                     k = np.array(k)
                 else: k = rdp(P3[ids], tol, maxlen)
@@ -254,7 +256,7 @@ def sheet(M, ch, P, mat, ga, gb, edges=None, r=.0016, R=.0025, d0=0, splits=(), 
                                 if min(abs(u[0] - a0), abs(u[0] - a1)) < e: m2[t] = [0, np.sign(m2[t][1]) or 1]
                                 elif min(abs(u[1] - b0), abs(u[1] - b1)) < e: m2[t] = [np.sign(m2[t][0]) or 1, 0]
                         pp, mm = (c[run[:-1]], m2[:-1]) if closed else (c[run], m2)
-                        strip(M, ch, pp, closed, prof, mk[i], ms=mm, d0=d0)
+                        strip(M, ch, pp, closed, prof, mk[i], ms=mm, d0=d0, lead=True)
             o = len(V2); V2 += [tuple(x) for x in c[keep]]; k = len(keep); E += [(o + i, o + (i + 1) % k) for i in range(k)]
         gx, gy = [g.ravel() for g in np.meshgrid(ga, gb)]
         pt = shapely.points(gx, gy); ok = shapely.contains(q, pt) & (shapely.distance(q.boundary, pt) > clear)
@@ -267,9 +269,9 @@ def sheet(M, ch, P, mat, ga, gb, edges=None, r=.0016, R=.0025, d0=0, splits=(), 
         mm = mat if not matfn else [matfn(*x) for x in v[f].mean(1)]
         nn = ch.N(v); M.emit(ch.P(v) + nn * d0, nn, f, mm, ch.uv(v))
 
-def ring_pts(poly, ch, tol=9e-5, maxlen=.03):
+def ring_pts(poly, ch, tol=2e-4, maxlen=.06):
     c = A(shapely.segmentize(orient(poly, 1.0).exterior, .002).coords); k = rdp(ch.P(c), tol, maxlen); return c[k[:-1]]
-def path_pts(pts, ch, tol=6e-5, maxlen=.03):
+def path_pts(pts, ch, tol=1.5e-4, maxlen=.06):
     c = A(shapely.segmentize(sg.LineString(pts), .002).coords); return c[rdp(ch.P(c), tol, maxlen)]
 
 def frame(ax, up=(0, 1, 0)):
@@ -374,25 +376,50 @@ def rbox(M, c, size, r, mat, seg=1, Rm=None, fn=None, div=(1, 1, 1), uv=None):
             M.emit(V + c, N, F, mat, UV)
 
 # ---------------------------------------------------------------- wheels
-def tyre(M, R, hw, rimr, pitches, blocks, depth, seg=48, bulge=.0025, roll=.0009, crown=.0016):
+def tyre(M, R, hw, rimr, pitches, blocks, depth, seg=36, bulge=.0025, roll=.0009, crown=.0016):
     """Carcass lathe + moulded tread blocks (polygons in (arc, across) for one pitch)."""
     Rb = R - depth; s = hw
-    side = [(rimr, s * .72), (rimr + .0015, s * .86), (rimr + .004, s * .93), (rimr + (Rb - rimr) * .33, s * .99 + bulge * .3), (rimr + (Rb - rimr) * .36, s + bulge * .3 + .0008),
-            (rimr + (Rb - rimr) * .42, s + bulge * .4 + .0008), (rimr + (Rb - rimr) * .45, s + bulge * .4), (rimr + (Rb - rimr) * .7, s + bulge * .1), (Rb - .0035, s * .95), (Rb - .0012, s * .88), (Rb, s * .78)]
-    prof = side + [(r, -h) for r, h in side[::-1]]
-    lathe(M, prof[::-1], seg, 'rubber', ax=(1, 0, 0), ang=50)
+    f = lambda k: rimr + (Rb - rimr) * k
+    side = [(rimr, s * .72), (rimr + .0015, s * .87), (f(.2), s * .95), (f(.34), s * .99 + bulge * .3), (f(.38), s + bulge * .4 + .0007), (f(.46), s + bulge * .4), (f(.72), s + bulge * .1), (Rb - .003, s * .95), (Rb, s * .80)]
+    prof = side + [(r, -h) for r, h in side[::-1][::2]]
+    lathe(M, prof[::-1], seg, 'rubber', ax=(1, 0, 0), ang=60)
     P_ = 2 * math.pi * R / pitches
     def fn(ab):
         t = ab[:, 0] / R; w = ab[:, 1]; k = np.abs(w) / s; r = R - crown * k ** 2 - .0045 * np.clip((k - .82) / .25, 0, 2) ** 2
         return np.stack([w, r * np.cos(t), r * np.sin(t)], 1)
     ch = Chart(fn, (-1, 1, -1, 1), 1); ch.sign = 1 if (ch.N([[0, 0]])[0][1] > 0) else -1
     i0 = len(M.parts); g = unary_union(blocks)
-    pr = [(0, 0), (roll * .7, -roll * .3), (roll, -roll), (roll * 1.25, -depth * 1.15)]
-    for b in polys(g): sheet(M, ch, b, 'rubber', np.arange(-P_, 2 * P_, P_ / 3), np.linspace(-s, s, 7), edges=[(b.boundary, pr)], r=roll, R=.0008, tol=1.2e-4, clear=.003)
+    pr = [(0, 0), (roll, -roll * .75), (roll * 1.3, -depth * 1.15)]
+    for b in polys(g): sheet(M, ch, b, 'rubber', np.arange(-P_, 2 * P_, P_ / 2), np.linspace(-s, s, 5), edges=[(b.boundary, pr)], r=roll, R=1e-5, tol=3.5e-4, clear=.004)
     base = len(M.parts); src = M.parts[i0:base]
     for k in range(1, pitches):
         m = rot((1, 0, 0), 360 / pitches * k)
         for p in src: M.parts.append(dict(p, V=p['V'] @ m.T, N=p['N'] @ m.T))
+
+# ---------------------------------------------------------------- fittings
+def lamp(M, ch, q, r, lensmat, bez=.0065, tilt=.5, seg=30, bmat='chrome', d=0, back=-.014, lens_seg=None):
+    c, n = ch.PD([q], d)[0], ch.N([q])[0]; ax = unit(n * tilt + A([0, 0, np.sign(n[2])]) * (1 - tilt))
+    lathe(M, [(r * .95, -.004), (r * .99, bez * .5), (r * 1.10, bez), (r * 1.22, bez * .9), (r * 1.32, bez * .4), (r * 1.35, -.003), (r * 1.35, back)], seg, bmat, c, ax, ang=62)
+    lathe(M, [(0, bez * 1.05), (r * .4, bez * .95), (r * .75, bez * .55), (r * .98, -.001)], lens_seg or seg, lensmat, c, ax, uvr=r); return c + ax * bez
+
+def plate(M, ch, q, d, txt):
+    c, n = ch.PD([q], d)[0], ch.N([q])[0]; u, v, w = frame(n); Rm = np.stack([u, v, w], 1); rbox(M, c, (.058, .0145, .0016), .0007, 'plate', 1, Rm)
+    cu = bpy.data.curves.new('t', 'FONT'); cu.body = txt; cu.size = .0135; cu.align_x = cu.align_y = 'CENTER'; cu.resolution_u = 1; cu.offset = .00018; o = bpy.data.objects.new('t', cu); bpy.context.collection.objects.link(o); bpy.context.view_layer.update()
+    me = o.to_mesh(); me.calc_loop_triangles(); V = A([tuple(x.co) for x in me.vertices]); f = [tuple(t.vertices) for t in me.loop_triangles]; V[:, 2] = .00095
+    M.emit(c + V @ Rm.T, np.repeat(w[None], len(V), 0), f, 'black'); bpy.data.objects.remove(o)
+
+def handle(M, ch, a, b, l=.024, d=.0065, w=.0042):
+    p = np.vstack([ch.PD([(a, b)], -.001), ch.PD([(a, b)], d), ch.PD([(a + l, b)], d), ch.PD([(a + l, b)], -.001)])
+    tube(M, fillet_path(p, .005, 4), rrect(w, .0032, .0012, 2), 'chrome')
+
+def seat(M, x, y, z, w, h=.095, lean=-10):
+    rbox(M, (x, y, z), (w, .028, .062), .011, 'seat', 1); rbox(M, (x, y + h / 2 + .006, z - .034), (w, h, .02), .009, 'seat', 1, rot((1, 0, 0), lean)); rbox(M, (x, y - .025, z), (w * .8, .03, .045), .004, 'under')
+
+def steering(M, sc, r=.0255):
+    ax = unit(A([0, .75, -.66])); u, v, w = frame(ax); t = np.linspace(0, 2 * math.pi, 22, endpoint=False); sc = A(sc)
+    tube(M, sc + r * (np.cos(t)[:, None] * u + np.sin(t)[:, None] * v), circ(.0018, 5), 'black', closed=True); lathe(M, [(0, .003), (.004, .0026), (.006, 0), (.0062, -.004)], 12, 'black', sc, ax)
+    for a in (90, 210, 330): e = sc + r * (math.cos(math.radians(a)) * u + math.sin(math.radians(a)) * v); tube(M, [sc, e], rrect(.003, .0015, .0005, 2), 'chrome', caps=False)
+    tube(M, [sc, sc - ax * .06], circ(.003, 6), 'black', caps=False)
 
 # ---------------------------------------------------------------- materials / textures
 def srgb(h):
@@ -405,13 +432,13 @@ MATS = {  # name: (base colour linear, metallic, roughness, alpha)
     'rubber': (srgb('#232323'), 0, .78, 1), 'glass': (srgb('#1a2422'), 0, .04, .42), 'headlight': ((1, 1, 1), 0, .08, 1),
     'taillight': (srgb('#c0120c'), 0, .12, 1), 'amber': (srgb('#e0760e'), 0, .12, 1), 'interior': (srgb('#2b2622'), 0, .8, 1),
     'seat': (srgb('#7a4a2c'), 0, .62, 1), 'under': (srgb('#1d1d1e'), .3, .6, 1), 'black': (srgb('#0c0c0d'), 0, .5, 1), 'cargo': ((1, 1, 1), 0, .75, 1),
-    'plate': (srgb('#e9e6da'), 0, .4, 1)}
+    'plate': (srgb('#e9e6da'), 0, .4, 1), 'wood': (srgb('#a9794a'), 0, .6, 1)}
 
 def img_from(arr, name, data=False):
     h, w = arr.shape[:2]; im = bpy.data.images.new(name, w, h, alpha=False, is_data=data)
+    if data: im.colorspace_settings.name = 'Non-Color'          # before the pixels: changing it reloads the buffer
     if arr.ndim == 2: arr = np.repeat(arr[..., None], 3, 2)
     px = np.ones((h, w, 4), np.float32); px[..., :3] = np.clip(arr, 0, 1); im.pixels.foreach_set(px.ravel())
-    if data: im.colorspace_settings.name = 'Non-Color'
     p = f'{SCR}/{name}.png'; im.filepath_raw = p; im.file_format = 'PNG'; im.save(); im.pack(); return im
 
 def occl_group():
@@ -483,7 +510,7 @@ def paint_maps(charts, W, H, k, ao, seed=3, lowdust=.07):
     dust = np.clip(np.exp(-dist / .0045) * (.55 + .3 * n2) * .8 + high * (.45 + .28 * n1 + .15 * n3) + np.clip(1 - ao, 0, 1) * .35, 0, 1)
     aos = ndi.gaussian_filter(ao, .8)
     bc = np.ones((H, W, 3)) * (.955 + .012 * n1 + .006 * n2)[..., None]
-    bc = bc * (1 - dust[..., None] * .5) + dust[..., None] * .5 * A([.50, .44, .36])
+    bc = bc * (1 - dust[..., None] * .36) + dust[..., None] * .36 * A([.50, .44, .36])
     bc *= (1 - prim * .35)[..., None]; bc = bc * (1 - bare[..., None]) + bare[..., None] * A([.80, .79, .77])
     bc *= (1 - scr * .10)[..., None]; bc *= (.42 + .58 * np.clip(aos, 0, 1) ** .9)[..., None]
     ro = .27 + .05 * n1 * .6 + .02 * n2 + dust * .42 + scr * .28 + fine * .012; ro = ro * (1 - bare) + bare * (.36 + .05 * n3)
@@ -571,7 +598,7 @@ def finish(M, car, charts, W, H, k, hubs, empties, cargo=None, seed=3, matover=N
     bt, wt = M.tris('body'), M.tris('wheel'); print(f'DONE {car}: body {bt} wheel {wt} total {bt + 4 * wt} tris, {os.path.getsize(out) / 1e6:.2f} MB; mats {sorted(names)}')
 
 # ---------------------------------------------------------------- preview:  blender -b --python common_b.py -- loaf '#6f8a72' [views] [px] [spp]
-VIEWS = {'front34': ((.62, .30, .86), (0, .115, .01), 58), 'rear34': ((-.66, .34, -.84), (0, .115, -.01), 58), 'side': ((1.15, .17, .0), (0, .125, 0), 62),
+VIEWS = {'front34': ((.62, .30, .86), (0, .135, .01), 58), 'rear34': ((-.66, .34, -.84), (0, .135, -.01), 58), 'side': ((1.15, .17, .0), (0, .125, 0), 62),
          'front': ((.0, .16, 1.15), (0, .13, 0), 80), 'closef': ((.30, .20, .58), (.05, .13, .22), 62), 'chase': ((.10, .42, -1.0), (0, .10, 0), 55), 'closer': ((-.42, .22, -.52), (-.06, .13, -.16), 58), 'top': ((.35, .75, .35), (0, .15, 0), 62), 'wheel': ((.42, .10, .36), (.12, .075, .17), 70)}
 def preview(car, hexc, views, px=900, spp=48, prefix=None):
     s = reset(); bpy.ops.import_scene.gltf(filepath=f'{REPO}/public/assets/cars/{car}.glb'); L = lambda nt, a, b: nt.links.new(a, b)
@@ -595,13 +622,13 @@ def preview(car, hexc, views, px=900, spp=48, prefix=None):
         if f == 'rough': t.image.colorspace_settings.name = 'Non-Color'
     def area(p, tgt, w, sz, col):
         l = bpy.data.lights.new('a', 'AREA'); l.energy = w; l.size = sz[0]; l.shape = 'RECTANGLE'; l.size_y = sz[1]; l.color = col; o = bpy.data.objects.new('a', l); s.collection.objects.link(o); o.location = p; o.rotation_euler = (Vector(tgt) - Vector(p)).to_track_quat('-Z', 'Y').to_euler()
-    area((1.3, -1.0, 1.5), (0, 0, .1), 21, (.7, .5), (1, .78, .52)); area((-1.6, .7, .9), (0, 0, .1), 5, (.4, 1.4), (.62, .76, 1)); area((-.2, 1.6, 1.3), (0, 0, .1), 6, (1.3, .3), (1, .86, .7))
-    w = s.world; w.use_nodes = True; e = w.node_tree.nodes.new('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load('/home/murmur/ph/hdri/reading_room.hdr'); w.node_tree.links.new(e.outputs[0], w.node_tree.nodes['Background'].inputs[0]); w.node_tree.nodes['Background'].inputs[1].default_value = .22
+    area((1.3, -1.0, 1.5), (0, 0, .1), 34, (.7, .5), (1, .78, .52)); area((-1.6, .7, .9), (0, 0, .1), 5, (.4, 1.4), (.62, .76, 1)); area((-.2, 1.6, 1.3), (0, 0, .1), 6, (1.3, .3), (1, .86, .7))
+    w = s.world; w.use_nodes = True; e = w.node_tree.nodes.new('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load('/home/murmur/ph/hdri/reading_room.hdr'); w.node_tree.links.new(e.outputs[0], w.node_tree.nodes['Background'].inputs[0]); w.node_tree.nodes['Background'].inputs[1].default_value = .4
     s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.cycles.samples = spp; s.cycles.use_denoising = True; s.render.resolution_x = px; s.render.resolution_y = int(px * .64)
     s.render.image_settings.file_format = 'JPEG'; s.render.image_settings.quality = 90; s.cycles.max_bounces = 8; s.cycles.transparent_max_bounces = 12
     cd = bpy.data.cameras.new('c'); c = bpy.data.objects.new('c', cd); s.collection.objects.link(c); s.camera = c; cd.sensor_width = 36
     for v in views:
-        p, t, fl = VIEWS[v]; p, t = [Vector((q[0], -q[2], q[1])) for q in (p, t)]; c.location = p; c.rotation_euler = (t - p).to_track_quat('-Z', 'Y').to_euler(); cd.lens = fl; cd.clip_start = .01
+        p, t, fl = VIEWS[v]; p, t = [Vector((q[0], -q[2], q[1])) for q in (p, t)]; c.location = p; c.rotation_euler = (t - p).to_track_quat('-Z', 'Y').to_euler(); cd.lens = fl * .86; cd.clip_start = .01
         cd.dof.use_dof = True; cd.dof.focus_distance = (t - p).length * .9; cd.dof.aperture_fstop = 11
         s.render.filepath = f'{prefix or REPO + "/art/previews"}/{car}_{v}.jpg'; bpy.ops.render.render(write_still=True)
 

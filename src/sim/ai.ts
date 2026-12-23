@@ -33,7 +33,7 @@ export class Driver {
 
   constructor(path: RoadPath, line: RacingLine, diff: 0 | 1 | 2, rnd: () => number) {
     this.path = path; this.line = line; this.diff = diff; this.rnd = rnd;
-    this.bias = (rnd() - 0.5) * 0.34; this.wobble = 0.05 + rnd() * 0.09; this.bold = 0.95 + rnd() * 0.07;
+    this.bias = (rnd() - 0.5) * 0.5; this.wobble = 0.05 + rnd() * 0.09; this.bold = 0.95 + rnd() * 0.07;
     this.t = rnd() * 50; this.startSkill = rnd();
   }
 
@@ -56,29 +56,37 @@ export class Driver {
     else if (this.rnd() < T.ai.mistakes[diff] * dt) { this.slipUp = 0.5 + this.rnd() * 0.5; this.slipSide = (this.rnd() - 0.5) * 0.8; }
     const slip = this.slipUp > 0 ? this.slipSide : 0;
 
-    // --- traffic
-    let wantAvoid = 0, lift = 1;
-    const here = c.lateral;
+    // --- traffic: every neighbour takes away a lane, the line is squeezed into what is left
+    let cLo = -9, cHi = 9, lift = 1, block = 0, passing = false;
+    const here = c.lateral, LANE = 0.43;
     for (const o of cars) {
-      if (o === c || o.falling || o.noCollide > 0) continue;
+      if (o === c || o.respawn > 0 || o.noCollide > 0) continue;
       let ds = o.s - c.s; if (ds > L / 2) ds -= L; else if (ds < -L / 2) ds += L;
+      if (ds < -0.75 || ds > 3.2) continue;
       const gap = o.lateral - here, close = V - Math.hypot(o.vx, o.vz);
-      if (ds > 0.15 && ds < 1.1 + Math.max(0, close) * 0.8 && Math.abs(gap) < 0.42 && close > -0.4) {
+      if (Math.abs(ds) < 0.7 && Math.abs(gap) > 0.2) { // alongside
+        if (gap > 0) cHi = Math.min(cHi, o.lateral - LANE); else cLo = Math.max(cLo, o.lateral + LANE);
+      } else if (ds > 0 && ds < 1 + Math.max(0, close) * 0.9 && Math.abs(gap) < LANE && close > -0.3) {
         const [lo, hi] = line.bounds(o.s);
         const right = hi - o.lateral, left = o.lateral - lo;
-        if (!this.side) this.side = right > 0.34 && (gap < 0 || left < 0.34) ? 1 : left > 0.34 ? -1 : 0;
-        if (this.side) wantAvoid = o.lateral + this.side * 0.42 - (line.offset(o.s) + this.bias);
-        else if (ds < 0.85 && close > 0.2) lift = 0.4;
-      } else if (Math.abs(ds) < 0.6 && Math.abs(gap) < 0.36) wantAvoid = -Math.sign(gap || 1) * 0.16;
+        passing = true;
+        if (!this.side) this.side = right > 0.38 && (gap < 0 || left < 0.38) ? 1 : left > 0.38 ? -1 : right > left ? 1 : -1;
+        if (this.side > 0) cLo = Math.max(cLo, o.lateral + LANE); else cHi = Math.min(cHi, o.lateral - LANE);
+        // no ramming: ease off until there is a lane
+        const room = ds - 0.66, ttc = room / Math.max(0.05, close);
+        if (Math.abs(gap) < 0.33 && close > 0.1) { if (ttc < 0.45) lift = 0; if (ttc < 0.22) block = 0.6; }
+      }
     }
-    if (!wantAvoid) this.side = 0;
-    this.avoid += clamp(wantAvoid - this.avoid, -1.5 * dt, 1.5 * dt);
+    if (!passing) this.side = 0;
 
     // --- pure pursuit of the line
     const Ld = 0.5 + 0.165 * V, ts = c.s + Ld;
     const [lo, hi] = line.bounds(ts);
-    const straight = clamp(1 - Math.abs(line.curvature(ts)) * 2.2, 0.15, 1);
-    const lat = clamp(line.offset(ts) + (this.bias + Math.sin(this.t * 0.7) * this.wobble) * straight + this.avoid + slip, lo, hi);
+    const straight = clamp(1 - Math.abs(line.curvature(ts)) * 1.6, 0.35, 1);
+    const base = line.offset(ts) + (this.bias + Math.sin(this.t * 0.7) * this.wobble) * straight + slip;
+    const wantAvoid = (cLo <= cHi ? clamp(base, cLo, cHi) : (cLo + cHi) / 2) - base;
+    this.avoid += clamp(wantAvoid - this.avoid, -3 * dt, 3 * dt);
+    const lat = clamp(base + this.avoid, lo, hi);
     const q = path.at(ts), tx = q.x - q.tz * lat - c.x, tz = q.z + q.tx * lat - c.z;
     const dir = V > 0.8 && c.speed > 0 ? Math.atan2(c.vx, c.vz) : c.yaw;
     const ref = c.drifting ? dir : c.yaw + 0.35 * wrapAngle(dir - c.yaw);
@@ -114,11 +122,11 @@ export class Driver {
       if ((done && c.driftTime > 0.3) || this.hold > 0.22) {
         this.lateRelease -= dt;
         // wait a moment if the next charge level is a breath away and there is room
-        if (this.lateRelease <= 0 && !(c.charge > 0.8 && c.level < 3 && this.hold < 0.2 && rest > 0)) { out.drift = false; this.hold = 0; }
+        if (this.lateRelease <= 0 && !(c.charge > 0.7 && c.level < 3 && this.hold < 0.2 && rest > 0)) { out.drift = false; this.hold = 0; }
       }
     } else if (out.drift) {
       if (c.hop <= 0) out.drift = false; // the hop did not turn into a slide
-    } else if (V > 3 && c.grounded && Math.abs(bend) > 0.72 && Math.abs(soon) > 0.2 && soon * bend > 0 && rel * bend > 0 && Math.abs(rel) > 0.4 && c.contact <= 0) {
+    } else if (V > 3 && c.grounded && Math.abs(bend) > 0.72 && Math.abs(soon) > 0.2 && soon * bend > 0 && rel * bend > 0 && Math.abs(rel) > 0.4 && out.steer * bend > 0 && Math.abs(out.steer) > 0.3 && c.contact <= 0) {
       if (this.skipCorner <= 0) {
         if (this.rnd() < T.ai.drift[diff]) { out.drift = true; this.hold = 0; this.lateRelease = this.rnd() < 0.15 * (2 - diff) ? 0.12 : 0; } else this.skipCorner = 0.25;
       }
@@ -129,7 +137,7 @@ export class Driver {
     else steer = Math.abs(al) > 1.5 ? Math.sign(al) : clamp(rel * 1.05, -1, 1);
     const rate = 11 * dt;
     out.steer += clamp(clamp(steer, -1, 1) - out.steer, -rate, rate);
-    out.throttle = thr * lift; out.brake = brk;
+    out.throttle = thr * lift; out.brake = Math.max(brk, block);
 
     // --- recovery: back up with opposite lock, then ask for a respawn
     this.markT += dt;

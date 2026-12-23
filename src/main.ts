@@ -253,6 +253,7 @@ class Game {
 
   tick(dt: number, draw = true) {
     const race = this.race;
+    this.input.enabled = !!race && this.mood === 'race';
     if (race && this.mood !== 'paused') {
       if (this.finishAt) this.slow = Math.min(1, this.slow + dt * 0.55);
       const sdt = dt * this.slow;

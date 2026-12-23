@@ -118,10 +118,10 @@ def frames(pts, closed=False, up=None):
     return t, u, np.cross(t, u)
 def tube(name, pts, r, seg=10, mat='parts', mid=STEEL, closed=False, up=None, ru=1., rb=1., cap='round', **k):
     """sweep a (squashed: ru along up, rb along binormal) circle; rounded end caps"""
-    pts = np.asarray(pts, float); n = len(pts); r = np.broadcast_to(np.asarray(r, float), (n,)).copy()
+    pts = np.asarray(pts, float); n = len(pts); r = np.broadcast_to(np.asarray(r, float), (n,)).copy(); rm = r.max()*max(ru, rb); seg = min(seg, 4 if rm < .00065 else 5 if rm < .0012 else 6 if rm < .0023 else 8 if rm < .0045 else 99)
     t, u, b = frames(pts, closed, up)
     if not closed and cap:
-        q = np.array([0, .4, .75, .95]) if cap == 'round' else np.array([0, .9]); lon = np.sqrt(1-q**2)*(1 if cap == 'round' else .15); m = min(ru, rb)
+        q = np.array([0, .55, .9]) if cap == 'round' and rm > .0014 else np.array([0, .9]) if cap == 'round' else np.array([0, .9]); lon = np.sqrt(1-q**2)*(1 if cap == 'round' else .15); m = min(ru, rb)
         A = pts[0]-t[0]*(r[0]*m*lon)[:, None]; B = (pts[-1]+t[-1]*(r[-1]*m*lon)[:, None])[::-1]
         pts = np.concatenate([A, pts, B]); r = np.concatenate([r[0]*q, r, (r[-1]*q)[::-1]]); z = len(q)
         u = np.concatenate([np.repeat(u[:1], z, 0), u, np.repeat(u[-1:], z, 0)]); b = np.concatenate([np.repeat(b[:1], z, 0), b, np.repeat(b[-1:], z, 0)])
@@ -140,12 +140,13 @@ def basis(ax, up=(0, 1, 0)):
     a = nrm(np.cross(up, ax)); return a, np.cross(ax, a), ax       # right, up, axis
 def lathe(name, prof, c=(0, 0, 0), ax=(1, 0, 0), seg=32, mat='parts', mid=STEEL, sx=1., sy=1., rf=None, up=(0, 1, 0), **k):
     """prof [(r,h)] revolved about ax through c. mid may be a list per profile span"""
+    seg = min(seg, 12 if max(p[0] for p in prof) < .0045 else 16 if max(p[0] for p in prof) < .0075 else 20 if max(p[0] for p in prof) < .0095 else 99)
     r = np.array([p[0] for p in prof], float); h = np.array([p[1] for p in prof], float); X, Y, A = basis(ax, up)
     a = np.linspace(0, 2*np.pi, seg, endpoint=False); R = r[:, None]*(np.ones(seg)[None] if rf is None else rf(a, r[:, None]))
     P = np.asarray(c, float)+R[..., None]*(np.cos(a)[None, :, None]*X*sx+np.sin(a)[None, :, None]*Y*sy)+h[:, None, None]*A
     if isinstance(mid, (list, tuple)): mid = np.repeat(np.array(mid, float), seg); k['weld'] = k.get('weld', False)
     return add_grid(name, P, mat, mid, True, False, **k)
-def round_prof(pts, r=.0008, n=3):
+def round_prof(pts, r=.0008, n=2):
     """fillet the corners of an open (r,h) polyline"""
     pts = [np.array(p, float) for p in pts]; o = [pts[0]]
     for a, b, c in zip(pts[:-2], pts[1:-1], pts[2:]):
@@ -202,6 +203,10 @@ def join(objs, name):
     if a:
         C = np.empty(len(me.loops)*3, np.float32); a.data.foreach_get('vector', C); me.normals_split_custom_set(C.reshape(-1, 3).tolist()); me.attributes.remove(me.attributes['cn'])
     return o
+def tally(objs):
+    d = {}
+    for o in objs: k = o.name.split('.')[0]; d[k] = d.get(k, 0)+tris(o)
+    print('TALLY', sorted(d.items(), key=lambda t: -t[1]))
 def tris(o): o.data.calc_loop_triangles(); return len(o.data.loop_triangles)
 def unwrap(o, atlases, margin=.004, boost=None):
     """atlases: list of sets of material names, each packed in its own 0..1 square"""
@@ -378,13 +383,48 @@ def raster_text(txt, size, cx, cy, hgt, sx=1.):
     return m.reshape(size, SS, size, SS).mean((1, 3)).astype(np.float32)
 def empty(name, p, parent):
     e = bpy.data.objects.new(name, None); e.location = (p[0], -p[2], p[1]); e.empty_display_size = .01; bpy.context.scene.collection.objects.link(e); e.parent = parent; return e
+def quantize(path):
+    import subprocess
+    t = path[:-4]+'.tmp.glb'; subprocess.run([f'{ROOT}/node_modules/.bin/gltf-transform', 'quantize', path, t, '--pattern', '{NORMAL,TEXCOORD_0}', '--quantize-normal', '12', '--quantize-texcoord', '14'], check=True); os.replace(t, path); log('quantized', os.path.getsize(path)//1024, 'KB')
 def export(path, objs, q=80):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs: o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_apply=False, export_image_format='WEBP', export_image_quality=q, export_animations=False, export_attributes=False, export_normals=True, export_tangents=False, export_extras=False)
-    log('exported', path, os.path.getsize(path)//1024, 'KB')
+    log('exported', path, os.path.getsize(path)//1024, 'KB'); quantize(path)
 def reset(): bpy.ops.wm.read_factory_settings(use_empty=True); OBJS.clear(); setup_cycles()
 
+def driver(DZ, H, SW, X, Y, SA):
+    """bust with leather helmet + goggles; H head centre, SW steering wheel centre with X,Y in-plane axes and SA axis"""
+    dy = H[1]-.1430
+    tb = []
+    for y, wx, wz, z in ((.060, .025, .015, -.004), (.078, .0275, .0165, -.003), (.094, .030, .0165, -.001), (.104, .0305, .0155, 0), (.1105, .0275, .0135, 0), (.1155, .0205, .0110, 0), (.119, .0135, .0090, 0), (.1225, .0100, .0084, .0), (.127, .0088, .0082, .0005)):
+        a = np.linspace(0, 2*np.pi, 26, endpoint=False); tb.append(np.stack([wx*np.sign(np.cos(a))*np.abs(np.cos(a))**.85, 0*a+y+dy, DZ+z+wz*np.sin(a)], 1))
+    add_grid('torso', np.stack(tb), 'parts', CLOTH, True)
+    tube('collar', [(.0106*math.cos(t), .1225+dy+.0012*math.sin(t), DZ+.0004+.0100*math.sin(t)) for t in np.linspace(0, 2*np.pi, 24, endpoint=False)], .0024, 7, 'parts', RED, closed=True)
+    def headpt(A, E, k=0.):   # azimuth 0 = forward, elevation
+        d = np.stack([np.sin(A)*np.cos(E), np.sin(E), np.cos(A)*np.cos(E)], -1); r = np.array([.0163, .0205, .0188])
+        jaw = ss(-.1, -1., d[..., 1]); r = r*np.stack([1-.22*jaw, 1-.02*jaw, 1-.04*jaw+.05*jaw*(d[..., 2] > 0)], -1)+k; p = d*r
+        fr = np.exp(-(A/.17)**2); p[..., 2] += (k == 0)*fr*(.0046*np.exp(-((E+.17)/.17)**2)+.0016*np.exp(-((E+.52)/.07)**2)+.0012*np.exp(-((E+.66)/.06)**2)+.0022*np.exp(-((E+.98)/.13)**2)); return p
+    A, E = np.meshgrid(np.linspace(-np.pi, np.pi, 32, endpoint=False), np.concatenate([[-np.pi/2, -1.25], np.linspace(-1.08, .45, 16), [.9, np.pi/2]])); add_grid('head', H+headpt(A, E), 'parts', SKIN, True)
+    def brow(A): a = np.abs(A); return .40-1.28*ss(.62, 1.25, a)+.42*ss(1.7, 2.6, a)
+    az = np.linspace(-np.pi, np.pi, 36, endpoint=False); T = np.linspace(0, 1, 9); A, Tm = np.meshgrid(az, T); E = brow(A)+(np.pi/2-brow(A))*Tm
+    hel = H+headpt(A, E, .0017); edge_in = H+headpt(az, brow(az), .0002); add_grid('helmet', np.concatenate([edge_in[None], hel]), 'parts', LEATHER_DK, True); tube('helroll', H+headpt(az, brow(az), .0016), .0010, 6, 'parts', LEATHER, closed=True)
+    for A0 in (0, np.pi/2*1.0, -np.pi/2): e = np.linspace(.42 if A0 == 0 else -.55, np.pi/2, 10); tube('seam', H+headpt(0*e+A0, e, .0019), .0006, 5, 'parts', LEATHER, cap=None)
+    e = np.linspace(-.35, np.pi/2, 12); tube('seam', H+headpt(0*e+np.pi, e, .0019), .0006, 5, 'parts', LEATHER, cap=None)
+    az2 = np.linspace(.52, 2*np.pi-.52, 34); az2 = np.where(az2 > np.pi, az2-2*np.pi, az2); st = H+headpt(az2, .17+.10*(np.abs(az2)/np.pi), .0026); tube('gstrap', st, .0006, 6, 'parts', BLACK, up=(0, 1, 0), ru=4.2, rb=1.3)
+    for sx in (1, -1):
+        c = H+np.array([sx*.0071, .0036, .0182]); ax = nrm([sx*.38, .02, 1]); lathe('gog', [(.0066, -.0036), (.0069, 0), (.0066, .0016), (.0057, .0020), (.0052, .0012)], c, ax, 22, 'chrome', BRASS, sx=1.05, sy=.9); lathe('goglens', [(0, .0024), (.0026, .0021), (.0045, .0014), (.0055, .0006)], c, ax, 18, 'parts', GOGGLE, sx=1.05, sy=.9, out=(0, 0, 1))
+    tube('bridge', [H+[-.0022, .0040, .0202], H+[0, .0046, .0208], H+[.0022, .0040, .0202]], .0011, 6, 'chrome', BRASS)
+    for sx in (1, -1):
+        hnd = SW+X*(sx*.0165)+Y*.004-SA*(-.0008); pth = smooth_path([(sx*.0265, .1070+dy, DZ), (sx*.0335, .1010+dy, DZ+.012), (sx*.0315, .0945+dy, DZ+.028), (sx*.0240, .0985+dy, DZ+.041), hnd+[sx*.002, .001, -.004]], 16); tube('armd', pth, np.interp(np.linspace(0, 1, 16), [0, .2, .5, .85, 1], [.0085, .0086, .0072, .0052, .0050]), 11, 'parts', CLOTH)
+        lathe('cuff', round_prof([(.0040, .0030), (.0062, .0022), (.0056, -.0050), (.0042, -.0056)], .0008), pth[-2], nrm(pth[-4]-pth[-1]), 14, 'parts', LEATHER); g = np.stack([hnd+[sx*.002, .001, -.003], hnd+[sx*.001, .0016, .0002], hnd+[-sx*.0006, .0006, .0034]]); tube('glove', smooth_path(g, 5), [.0044, .0050, .0052, .0048, .0036], 10, 'parts', LEATHER)
+        for f in range(4): q = hnd+Y*(.0042-.0028*f); tube('finger', [q+[sx*.003, .0010, .003], q+[-sx*.0008, .0008, .0046], q-SA*.001+[-sx*.0034, .0002, .001]], .0015, 6, 'parts', LEATHER)
+def place_wheel(wh, nm, sx, tx, z, R, s, wide, root):
+    """copy of the master wheel (outer face +X) scaled, mirrored for the right side, origin on the hub"""
+    m = wh.data.copy(); q = bpy.data.objects.new('wheel_'+nm, m); m.name = 'wheel_'+nm; bpy.context.scene.collection.objects.link(q); V = verts(q)*s*[wide, 1, 1]
+    if sx < 0:
+        V[:, 0] *= -1; bm = bmesh.new(); bm.from_mesh(m); bmesh.ops.reverse_faces(bm, faces=bm.faces); bm.to_mesh(m); bm.free()
+    set_verts(q, V); q.location = (sx*tx, -z, R); q.parent = root; return q
 # ------------------------------------------------------------------ preview renderer
 def preview(glb, prefix, paint, samples=48, views=('f34', 'r34', 'side')):
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; bpy.ops.import_scene.gltf(filepath=glb)

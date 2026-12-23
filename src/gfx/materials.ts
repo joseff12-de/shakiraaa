@@ -178,8 +178,14 @@ ${L}`)
 /** Static glTF material -> patched (cached by caller). Transmission becomes cheap alpha glass. */
 export function staticMaterial(src: THREE.Material, baked: boolean): THREE.Material {
   const s = src as THREE.MeshPhysicalMaterial; if (!s.isMeshStandardMaterial) return src;
+  if (/flame/i.test(s.name)) { // glow cards: unlit, additive; alpha is left alone so the planar mirror sees no black card
+    const f = new THREE.MeshBasicMaterial({ name: s.name, map: s.emissiveMap ?? s.map, side: THREE.DoubleSide, transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+    f.color.copy(s.emissive).multiplyScalar(6); f.forceSinglePass = true; return f;
+  }
   const m = new THREE.MeshStandardMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(m, s);
-  if (s.transmission > 0) { m.transparent = true; m.opacity = 0.62; m.roughness = Math.min(m.roughness, 0.08); m.metalness = 0; m.depthWrite = true; m.userData.caster = true; m.envMapIntensity = 1.6; m.side = THREE.FrontSide; }
+  if (/glass/i.test(s.name) && s.transparent) { // clear panes over dials etc. (BLEND only: 'magnifying_glass_01' is an opaque frame, bottles are tinted transmission)
+    m.map = null; m.color.setRGB(1, 1, 1); m.transparent = true; m.opacity = 0.1; m.depthWrite = false; m.forceSinglePass = true; m.metalness = 0; m.metalnessMap = m.roughnessMap = m.normalMap = null; m.roughness = 0.04; m.envMapIntensity = 3;
+  } else if (s.transmission > 0) { m.transparent = true; m.opacity = 0.62; m.roughness = Math.min(m.roughness, 0.08); m.metalness = 0; m.depthWrite = true; m.userData.caster = true; m.envMapIntensity = 1.6; m.side = THREE.FrontSide; }
   else if (m.transparent) { m.opacity = Math.min(m.opacity, 1); m.depthWrite = false; m.forceSinglePass = true; m.envMapIntensity = 1.5; }
   if (m.alphaTest > 0) m.alphaTest = 0.5;
   m.name = src.name; aniso(m, 8);

@@ -16,14 +16,14 @@ Gobo: mask on the plane through `target` perpendicular to the light axis (see GO
 BAKE OUTPUT  public/assets/baked/<id>/
   table.webp  lightmap of the table top. u = (x + w/2)/w, v = (z + d/2)/d, image row 0 = v 0 (texture.flipY = false).
   props.bin   Uint8 RGBA per vertex (A = 255), concatenated.
-  bake.json   { version, range, gamma: 2, table: {file, w, h, range}, props: [ {asset, meshes: [ {offset, count} ]} ], propsRange }
+  bake.json   { version, layout (sha1 of table+props+lights), range, gamma: 2, table: {file, w, h, range}, props: [ {asset, meshes: [ {offset, count} ]} ], propsRange }
      DECODE:  value = R * rgb^2      with rgb in 0..1 (raw bytes, NoColorSpace) and R = table.range for the lightmap, propsRange for props.bin.
               value = irradiance/pi in scene-linear light => outgoing diffuse radiance = albedo * value  (no extra 1/pi, no colour-space conversion).
      props[i] matches def.props[i]; meshes[k] = k-th THREE.Mesh met by gltf.scene.traverse() (GLTFLoader makes one Mesh per primitive);
      offset/count are in VERTICES (byte offset = offset*4) in POSITION accessor order.
   Contents: key light bounce only (its direct part is realtime), fills + env direct + bounce, contact AO. Dynamics, ramps, cars, tape are not in it.
 """
-import bpy, sys, os, json, math, struct, subprocess, time
+import bpy, sys, os, hashlib, json, math, struct, subprocess, time
 import numpy as np
 from mathutils import Matrix, Vector, Quaternion, Euler
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
@@ -117,11 +117,15 @@ def build_table():
 def build_room():
     e = 70; mesh_obj('floor', [(-e, FLOOR_Y, -e), (e, FLOOR_Y, -e), (e, FLOOR_Y, e), (-e, FLOOR_Y, e)], [(3, 2, 1, 0)], [(0, 0), (12, 0), (12, 12), (0, 12)], surface_mat('old_wooden_floor_01', .45))
 
+CLEAR = ('alarm_clock_01_Glass',)   # blended glass that must not cast a shadow in the bake
 def simplify(mat):
     """bake: diffuse-only copy (fast, no fireflies); glass -> transparent"""
     if mat.get('_s'): return
-    mat['_s'] = 1; nt = mat.node_tree; p = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None); out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output)
+    mat['_s'] = 1
+    if 'flame' in mat.name: return
+    nt = mat.node_tree; p = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None); out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output)
     if not p: return
+    if mat.name.startswith(CLEAR): nt.links.new(nt.nodes.new('ShaderNodeBsdfTransparent').outputs[0], out.inputs[0]); log('clear glass:', mat.name); return
     bc = p.inputs['Base Color']; em = p.inputs['Emission Strength'].default_value if p.inputs['Emission Strength'].default_value > 0 and (p.inputs['Emission Color'].is_linked or sum(p.inputs['Emission Color'].default_value[:3]) > 0) else 0
     if p.inputs['Transmission Weight'].default_value > .5:
         n = nt.nodes.new('ShaderNodeBsdfTransparent'); n.inputs[0].default_value = (.85, .85, .85, 1)
@@ -136,12 +140,24 @@ def simplify(mat):
         e = nt.nodes.new('ShaderNodeEmission'); nt.links.new(p.inputs['Emission Color'].links[0].from_socket, e.inputs[0]); e.inputs[1].default_value = em; ad = nt.nodes.new('ShaderNodeAddShader'); nt.links.new(res, ad.inputs[0]); nt.links.new(e.outputs[0], ad.inputs[1]); res = ad.outputs[0]
     nt.links.new(res, out.inputs[0])
 
+def flame(mat):
+    """candle flame cards: additive glow in the preview, nothing at all in the bake (the light itself is a fill)"""
+    mat['_f'] = 1; nt = mat.node_tree; im = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None); src = im.inputs['Emission Color'].links[0].from_socket if im and im.inputs['Emission Color'].is_linked else None
+    out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); t = nt.nodes.new('ShaderNodeBsdfTransparent'); res = t.outputs[0]
+    if src and not BAKE:
+        e = nt.nodes.new('ShaderNodeEmission'); e.inputs[1].default_value = 6; nt.links.new(src, e.inputs[0]); lp = nt.nodes.new('ShaderNodeLightPath'); mu = nt.nodes.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = 6; nt.links.new(lp.outputs['Is Camera Ray'], mu.inputs[0]); nt.links.new(mu.outputs[0], e.inputs[1])
+        ad = nt.nodes.new('ShaderNodeAddShader'); nt.links.new(res, ad.inputs[0]); nt.links.new(e.outputs[0], ad.inputs[1]); res = ad.outputs[0]
+    nt.links.new(res, out.inputs[0])
+
 lib = {}
 def asset(name, folder='props'):
     if name in lib: return lib[name]
     before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(A, folder, name+'.glb'), merge_vertices=False)
     bpy.context.view_layer.update(); new = [o for o in bpy.data.objects if o not in before]; r = [(o.data, o.matrix_world.copy()) for o in new if o.type == 'MESH']
     for o in new: bpy.data.objects.remove(o)
+    for m, _ in r:
+        for mt in m.materials:
+            if mt and 'flame' in mt.name and not mt.get('_f'): flame(mt)
     if BAKE:
         for m, _ in r:
             for mt in m.materials:
@@ -317,7 +333,7 @@ def bake(key):
     tr = float(max(.05, np.percentile(ta, 99.98))*1.02); pr = float(max(.05, np.percentile(pa, 99.7))*1.05)
     open(os.path.join(outd, 'props.bin'), 'wb').write(np.dstack([encode(pa, pr)[None], np.full((1, N, 1), 255, np.uint8)]).tobytes())
     te = encode(ta, tr, .9); sharp(te.tobytes(), tw, th, 3, ".webp({quality:94,smartSubsample:true,effort:5})", os.path.join(outd, 'table.webp')); sharp(encode(ta, tr).tobytes(), tw, th, 3, ".resize(1500).png()", os.path.join(ROOT, 'art/tmp', TID+'_lightmap.png'))
-    json.dump({'version': 1, 'range': tr, 'gamma': 2, 'table': {'file': 'table.webp', 'w': tw, 'h': th, 'range': tr}, 'propsRange': pr, 'props': meta}, open(os.path.join(outd, 'bake.json'), 'w'), separators=(',', ':'))
+    json.dump({'version': 1, 'layout': hashlib.sha1(json.dumps([T['table'], T['props'], T['lights']], sort_keys=True).encode()).hexdigest()[:12], 'range': tr, 'gamma': 2, 'table': {'file': 'table.webp', 'w': tw, 'h': th, 'range': tr}, 'propsRange': pr, 'props': meta}, open(os.path.join(outd, 'bake.json'), 'w'), separators=(',', ':'))
     dark = [f"{i}:{q['asset']}" for i, q in enumerate(meta) if np.mean([pa[k['offset']:k['offset']+k['count']].mean() for k in q['meshes']]) < .12*pa.mean()]
     log(f"range table {tr:.3f} props {pr:.3f}; table median {np.median(ta):.4f} props median {np.median(pa):.4f}; clipped props verts {(pa > pr).any(1).mean()*100:.2f}%"); log('suspiciously dark props:', dark or 'none')
     for f in os.listdir(outd): log(f, os.path.getsize(os.path.join(outd, f))//1024, 'KB')
