@@ -1,0 +1,499 @@
+{
+ "id": "kitchen",
+ "name": {
+  "en": "Kitchen",
+  "ru": "Кухня"
+ },
+ "time": "03:40",
+ "blurb": {
+  "en": "The guests left, the candles did not. One duck saw everything.",
+  "ru": "Гости ушли, свечи остались. Утка всё видела."
+ },
+ "laps": 3,
+ "table": {
+  "w": 30,
+  "d": 16,
+  "thick": 0.6,
+  "surface": "gingham_check",
+  "tile": 10
+ },
+ "road": {
+  "width": 1.7,
+  "points": [
+   [-3.6, 6.35],
+   [1, 6.45],
+   [5.4, 6.35],
+   [9.2, 5.85],
+   [12.1, 4.2],
+   [13.35, 1.4],
+   [13.2, -1.8],
+   [12.0, -4.7],
+   [9.8, -6.2],
+   [7.7, -5.5],
+   [6.75, -3.4],
+   [6.6, -0.9],
+   [5.5, 1.0],
+   [3.7, 1.65],
+   [1.9, 0.9],
+   [1.0, -1.0],
+   [0.7, -3.2],
+   [-0.5, -5.2],
+   [-2.7, -6.25],
+   [-5.4, -6.35],
+   [-8.6, -6.35],
+   [-11.2, -6.3],
+   [-12.95, -5.6],
+   [-13.5, -4.25],
+   [-12.8, -2.95],
+   [-11.2, -2.5],
+   [-9.4, -3.2],
+   [-7.6, -3.2],
+   [-6.1, -2.0],
+   [-4.5, -1.65],
+   [-2.75, -1.0],
+   [-2.1, 0.5],
+   [-2.75, 2.0],
+   [-4.3, 2.65],
+   [-6.0, 2.1],
+   [-7.7, 1.55],
+   [-9.3, 2.1],
+   [-10.9, 2.75],
+   [-12.4, 3.1],
+   [-13.4, 4.15],
+   [-13.35, 5.3],
+   [-12.4, 6.15],
+   [-10.9, 6.4],
+   [-7.2, 6.3]
+  ],
+  "tape": "#d9412b"
+ },
+ "props": [
+  {
+   "asset": "rubber_duck_toy",
+   "pos": [3.85, 0, -2.75],
+   "rotY": 14,
+   "scale": 1.5
+  },
+  {
+   "asset": "vintage_electric_kettle",
+   "pos": [4.75, 0, -6.5],
+   "rotY": -150,
+   "scale": 1.1
+  },
+  {
+   "asset": "wine_bottles_01__champagne",
+   "pos": [1.6, 0, -6.55],
+   "rotY": 30
+  },
+  {
+   "asset": "wine_bottles_01__burgundy",
+   "pos": [2.5, 0, -7.2],
+   "rotY": -20
+  },
+  {
+   "asset": "long_life_food__milk",
+   "pos": [0.5, 0, -7.25],
+   "rotY": 18
+  },
+  {
+   "asset": "wooden_cutting_board",
+   "pos": [10.45, 0, -0.1],
+   "rotY": 75
+  },
+  {
+   "asset": "yellow_onion",
+   "pos": [10.0, 0.36, 1.2],
+   "rotY": 40
+  },
+  {
+   "asset": "yellow_onion",
+   "pos": [10.853, 0.634, 1.089],
+   "rotY": 200,
+   "rot": [78, 0, 0]
+  },
+  {
+   "asset": "lemon",
+   "pos": [10.699, 0.701, -1.745],
+   "rotY": 30,
+   "rot": [90, 0, 0]
+  },
+  {
+   "asset": "fish_knife",
+   "pos": [9.967, 0.451, -1.566],
+   "rotY": 8,
+   "rot": [90, 0, 0]
+  },
+  {
+   "asset": "pot_enamel_01",
+   "pos": [9.35, 0, -3.75],
+   "rotY": 35,
+   "scale": 1.1
+  },
+  {
+   "asset": "wooden_bowl_01",
+   "pos": [9.05, 0, 3.45],
+   "rotY": 20,
+   "scale": 0.8
+  },
+  {
+   "asset": "lemon",
+   "pos": [8.8, 0.487, 2.829],
+   "rot": [80, 0, 0],
+   "collider": "none"
+  },
+  {
+   "asset": "lemon",
+   "pos": [8.939, 0.626, 3.481],
+   "rotY": 70,
+   "rot": [95, 0, 0],
+   "collider": "none"
+  },
+  {
+   "asset": "wooden_spoon",
+   "pos": [8.35, 0, -1.0],
+   "rotY": -14
+  },
+  {
+   "asset": "jug_01",
+   "pos": [8.6, 0, 1.35],
+   "rotY": 150
+  },
+  {
+   "asset": "tea_set_01__teapot_01",
+   "pos": [4.1, 0, 3.75],
+   "rotY": 70
+  },
+  {
+   "asset": "tea_set_01__teapot_01_lid",
+   "pos": [2.75, 0.0, 4.75],
+   "rotY": 30,
+   "rot": [0, 0, 0]
+  },
+  {
+   "asset": "tea_set_01__saucer_circular_03",
+   "pos": [1.35, 0, 4.35]
+  },
+  {
+   "asset": "tea_set_01__cup_small_01",
+   "pos": [1.35, 0.08, 4.35],
+   "rotY": 60
+  },
+  {
+   "asset": "tea_set_01__saucer_circular_03",
+   "pos": [6.55, 0, 4.2]
+  },
+  {
+   "asset": "tea_set_01__cup_small_01",
+   "pos": [6.55, 0.08, 4.2],
+   "rotY": -120
+  },
+  {
+   "asset": "brass_candleholders__brass_candleholder_01",
+   "pos": [2.35, 0, 3.3]
+  },
+  {
+   "asset": "strawberry_chocolate_cake",
+   "pos": [-0.7, 0, 3.95]
+  },
+  {
+   "asset": "croissant",
+   "pos": [-2.7, 0, 4.65],
+   "rotY": 25
+  },
+  {
+   "asset": "wine_bottles_01__bordeaux",
+   "pos": [-3.0, 0, -4.1],
+   "rotY": 20
+  },
+  {
+   "asset": "wine_bottles_01__burgundy",
+   "pos": [-4.9, 0, -4.3],
+   "rotY": -60
+  },
+  {
+   "asset": "wine_bottles_01__champagne",
+   "pos": [-7.0, 0, -4.75],
+   "rotY": 10
+  },
+  {
+   "asset": "wine_bottles_01__bordeaux",
+   "pos": [-9.17, 0.373, -4.578],
+   "rotY": -86,
+   "rot": [90, 0, 0]
+  },
+  {
+   "asset": "brass_candleholders__brass_candleholder_03",
+   "pos": [-12.4, 0, 0.15],
+   "rotY": 20
+  },
+  {
+   "asset": "CheeseBox_01",
+   "pos": [-9.3, 0, -0.6],
+   "rotY": -8
+  },
+  {
+   "asset": "croissant",
+   "pos": [-7.0, 0, -0.1],
+   "rotY": -30
+  },
+  {
+   "asset": "tea_set_01__cup_small_01",
+   "pos": [-5.0, 0, 0.55],
+   "rotY": 40
+  },
+  {
+   "asset": "tea_set_01__cup_small_01",
+   "pos": [-7.1, 0, 3.5],
+   "rotY": 200
+  },
+  {
+   "asset": "tea_set_01__cup_small_01",
+   "pos": [-11.138, 0.715, 4.189],
+   "rotY": 115,
+   "rot": [0, 0, 108]
+  },
+  {
+   "asset": "long_life_food__milk",
+   "pos": [13.95, 0, -6.6],
+   "rotY": -25
+  },
+  {
+   "asset": "wine_bottles_01__bordeaux",
+   "pos": [12.9, 0, -7.2]
+  },
+  {
+   "asset": "brass_vase_01",
+   "pos": [13.6, 0, 6.75]
+  },
+  {
+   "asset": "wine_bottles_01__champagne",
+   "pos": [-14.25, 0, -7.25]
+  },
+  {
+   "asset": "wine_bottles_01__burgundy",
+   "pos": [-14.25, 0, 7.25]
+  },
+  {
+   "asset": "russian_food_cans_01__salt_box",
+   "pos": [-14.3, 0, 1.9]
+  }
+ ],
+ "dynamics": [
+  {
+   "asset": "lemon",
+   "pos": [11.385, 0, 6.22],
+   "rotY": 20,
+   "mass": 0.06
+  },
+  {
+   "asset": "russian_food_cans_01__can_cond",
+   "pos": [12.347, 0, 5.495],
+   "rotY": 0,
+   "mass": 0.03
+  },
+  {
+   "asset": "russian_food_cans_01__can_cond",
+   "pos": [13.062, 0, 4.923],
+   "rotY": 40,
+   "mass": 0.03
+  },
+  {
+   "asset": "russian_food_cans_01__can_fish",
+   "pos": [12.346, 0, 0.235],
+   "rotY": 0,
+   "mass": 0.03
+  },
+  {
+   "asset": "russian_food_cans_01__salt_box",
+   "pos": [12.226, 0, -0.717],
+   "rotY": 30,
+   "mass": 0.03
+  },
+  {
+   "asset": "russian_food_cans_01__can_cond",
+   "pos": [9.012, 0, -5.028],
+   "rotY": 0,
+   "mass": 0.03
+  },
+  {
+   "asset": "russian_food_cans_01__can_cond",
+   "pos": [8.672, 0, -4.826],
+   "rotY": 60,
+   "mass": 0.03
+  },
+  {
+   "asset": "russian_food_cans_01__can_cond",
+   "pos": [8.832, 0.376, -4.932],
+   "rotY": 20,
+   "mass": 0.03
+  },
+  {
+   "asset": "lemon",
+   "pos": [7.893, 0, -1.97],
+   "rotY": 70,
+   "mass": 0.06
+  },
+  {
+   "asset": "russian_food_cans_01__can_fish",
+   "pos": [5.227, 0, 2.454],
+   "rotY": 0,
+   "mass": 0.03
+  },
+  {
+   "asset": "russian_food_cans_01__can_fish",
+   "pos": [4.439, 0, 2.678],
+   "rotY": 50,
+   "mass": 0.03
+  },
+  {
+   "asset": "russian_food_cans_01__salt_box",
+   "pos": [-0.924, 0, -3.933],
+   "rotY": -20,
+   "mass": 0.03
+  },
+  {
+   "asset": "russian_food_cans_01__can_cond",
+   "pos": [-1.561, 0, -4.602],
+   "rotY": 0,
+   "mass": 0.03
+  },
+  {
+   "asset": "russian_food_cans_01__can_cond",
+   "pos": [-11.415, 0, -7.379],
+   "rotY": 0,
+   "mass": 0.03
+  },
+  {
+   "asset": "russian_food_cans_01__can_fish",
+   "pos": [-12.311, 0, -7.179],
+   "rotY": 0,
+   "mass": 0.03
+  },
+  {
+   "asset": "lemon",
+   "pos": [-13.646, 0, -6.588],
+   "rotY": 120,
+   "mass": 0.06
+  },
+  {
+   "asset": "russian_food_cans_01__can_fish",
+   "pos": [-8.361, 0, -2.215],
+   "rotY": 0,
+   "mass": 0.03
+  },
+  {
+   "asset": "russian_food_cans_01__can_cond",
+   "pos": [-5.087, 0, -2.874],
+   "rotY": 0,
+   "mass": 0.03
+  },
+  {
+   "asset": "russian_food_cans_01__salt_box",
+   "pos": [-3.981, 0, -2.67],
+   "rotY": 75,
+   "mass": 0.03
+  },
+  {
+   "asset": "russian_food_cans_01__can_cond",
+   "pos": [-3.135, 0, 3.506],
+   "rotY": 0,
+   "mass": 0.03
+  },
+  {
+   "asset": "russian_food_cans_01__can_fish",
+   "pos": [-10.102, 0, 1.259],
+   "rotY": 0,
+   "mass": 0.03
+  },
+  {
+   "asset": "russian_food_cans_01__salt_box",
+   "pos": [-11.518, 0, 5.231],
+   "rotY": 10,
+   "mass": 0.03
+  },
+  {
+   "asset": "russian_food_cans_01__can_cond",
+   "pos": [-10.783, 0, 5.305],
+   "rotY": 0,
+   "mass": 0.03
+  }
+ ],
+ "ramps": [
+  {
+   "pos": [-5.3, -6.35],
+   "rotY": -90,
+   "length": 2.3,
+   "width": 1.5,
+   "height": 0.42,
+   "look": "board"
+  }
+ ],
+ "boosts": [
+  {
+   "pos": [2.899, 6.445],
+   "rotY": 90.9
+  },
+  {
+   "pos": [12.208, -4.591],
+   "rotY": -144.4
+  },
+  {
+   "pos": [-1.135, -5.651],
+   "rotY": -119.6
+  },
+  {
+   "pos": [-2.05, 1.247],
+   "rotY": -20.8
+  }
+ ],
+ "lights": {
+  "key": {
+   "type": "spot",
+   "pos": [26, 17, -14],
+   "target": [0.5, 0, 0.3],
+   "color": "#86abff",
+   "intensity": 13500,
+   "angle": 32,
+   "penumbra": 0.3,
+   "gobo": "window"
+  },
+  "fills": [
+   {
+    "type": "point",
+    "pos": [-12.4, 9.0, 0.2],
+    "color": "#ff8f3a",
+    "intensity": 95
+   },
+   {
+    "type": "point",
+    "pos": [2.35, 4.3, 3.3],
+    "color": "#ff9d4d",
+    "intensity": 13
+   },
+   {
+    "type": "area",
+    "pos": [-9, 11, 17],
+    "target": [-2, 0, 1],
+    "color": "#ffa766",
+    "intensity": 0.35,
+    "size": [7, 4]
+   }
+  ],
+  "env": {
+   "file": "warm_restaurant_night.hdr",
+   "intensity": 0.14,
+   "rotY": 0,
+   "background": 0.3
+  }
+ },
+ "grade": {
+  "exposure": 1.3,
+  "lift": [0.0, 0.004, 0.012],
+  "gain": [1.02, 1.0, 0.98],
+  "saturation": 1.06,
+  "vignette": 0.32,
+  "bloom": 0.35,
+  "focusTint": "#ffd9a8"
+ },
+ "music": "kitchen"
+}

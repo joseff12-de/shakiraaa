@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SMALL HOURS — toy racing while everyone sleeps</title>
+  <meta name="description" content="Tiny tin cars, real tabletops, three small hours of the night. Drift, boost, don't fall off the table." />
+  <meta name="theme-color" content="#0d0b09" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta property="og:title" content="SMALL HOURS" />
+  <meta property="og:description" content="Toy racing while everyone sleeps. Play in the browser." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="./cover.jpg" />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.png" />
+  <style>
+    html, body { margin: 0; height: 100%; background: #0d0b09; overflow: hidden; overscroll-behavior: none; }
+    #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+    #ui { position: fixed; inset: 0; }
+    noscript { color: #efe4cc; font: 20px sans-serif; position: fixed; inset: 40% 10%; text-align: center; }
+  </style>
+</head>
+<body>
+  <canvas id="view" tabindex="-1" aria-label="Game view"></canvas>
+  <div id="ui"></div>
+  <noscript>SMALL HOURS needs JavaScript and WebGL 2.</noscript>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
