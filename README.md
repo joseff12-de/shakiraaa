@@ -40,7 +40,7 @@ npm run preview  # проверить собранную игру: http://localh
 
 **Netlify Drop** — быстрее всего: откройте [app.netlify.com/drop](https://app.netlify.com/drop) и перетащите туда папку `dist`.
 
-**GitHub Pages** — бесплатно из этого репозитория: Settings → Pages → Source: **GitHub Actions**, затем запустите сборку, которая публикует папку `dist`.
+**GitHub Pages** — бесплатно из этого репозитория: Settings → Pages → Source: **GitHub Actions**, затем Actions → «Публикация на GitHub Pages» → Run workflow. Дальше сайт обновляется сам при каждом изменении в `main`.
 
 Для красивой карточки в соцсетях замените в `index.html` адрес `./cover.jpg` на полный, например `https://ваш-сайт/cover.jpg`.
 
