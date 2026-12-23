@@ -53,7 +53,7 @@ export class Pike {
     this.x = 9; this.y = -5; this.z = 8
     this.ring = { x: 0, z: 0, heat: 0 }
     this.jaw = 0; this.curl = 0; this.sway = .35
-    this.strike = null
+    this.locked = false
   }
 
   /** Straight ahead of the snout, in world space. */
@@ -62,7 +62,6 @@ export class Pike {
   set(state) { this.state = state; this.t = 0 }
 
   begin(strike) {
-    this.strike = strike
     this.leap = strike.leap
     this.ring.x = strike.boatX
     this.ring.z = strike.z
@@ -114,7 +113,7 @@ export class Pike {
       if (this.locked && eta < (this.leap ? .72 : .40)) {
         this.locked = false
         this.set('strike')
-        this.bitten = this.mined = false
+        this.bitten = false
         fx.splash(this.leap ? ring.x + this.dir * 17 * s : ring.x, ring.z, this.leap ? 1.3 : 1.5)
         onEvent('breach', ring)
       }
@@ -205,7 +204,6 @@ export class Pike {
     this.set('stalk')
     this.side = Math.random() < .5 ? -1 : 1
     this.x = clamp(boat.x + this.side * 9, -13, 13); this.y = -7; this.z = boat.z + 14
-    this.strike = null
   }
 
   /** @param side which way to fly: -1 left, 1 right */

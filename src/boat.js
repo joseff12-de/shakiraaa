@@ -33,7 +33,7 @@ export class Boat {
   }
 
   reset() {
-    Object.assign(this, { x: 0, y: 0, z: 0, vx: 0, vy: 0, speed: 0, yaw: 0, pitch: 0, roll: 0, spin: 0, air: false, airTime: 0, steer: 0, boost: 0, kick: 0, look: 0, ear: 0, earV: 0, swallowed: false })
+    Object.assign(this, { x: 0, y: waveHeight(0, 0), z: 0, vx: 0, vy: 0, speed: 0, yaw: 0, pitch: 0, roll: 0, spin: 0, air: false, airTime: 0, steer: 0, boost: 0, kick: 0, look: 0, ear: 0, earV: 0, climb: 0 })
     this.root.visible = true
     this.root.scale.setScalar(1)
   }

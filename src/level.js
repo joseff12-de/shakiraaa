@@ -5,7 +5,7 @@ import { meshOf, models, spawn, twin } from './assets.js'
 import { atmosphere } from './sky.js'
 import { waveHeight } from './sea.js'
 
-const { clamp, lerp, randFloatSpread: spread } = MathUtils
+const { clamp, euclideanModulo, lerp, randFloatSpread: spread } = MathUtils
 const CHUNK = 64, CHUNKS = 7, BANK = 19.5
 export const ROOF = { half: 3.7, run: 5, ridge: 2.35 }
 
@@ -205,7 +205,7 @@ export class Level {
       }
       if (t.kind === 'carp') {
         // Little leaps in place on the water; a steady spin when strung above a roof.
-        const u = (time * 1.25 + t.z * .06) % 1, leap = t.lift ? t.lift : .25 + 3.2 * u * (1 - u)
+        const u = euclideanModulo(time * 1.25 + t.z * .06, 1), leap = t.lift ? t.lift : .25 + 3.2 * u * (1 - u)
         node.position.y = t.y = leap
         node.rotation.set(t.lift ? .2 : (1 - 2 * u) * .9, t.lift ? time * 2.4 + t.z * .2 : 0, 0)
       }

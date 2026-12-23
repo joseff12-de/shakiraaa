@@ -15,9 +15,9 @@ export class Audio {
   intensity = 0
 
   /** Must be called from a user gesture. */
-  start(context = new AudioContext()) {
-    if (this.ctx) return this.ctx.resume?.()
-    const ctx = this.ctx = context
+  start() {
+    if (this.ctx) return this.ctx.resume()
+    const ctx = this.ctx = new AudioContext()
     this.master = ctx.createGain()
     const limiter = ctx.createDynamicsCompressor()
     limiter.threshold.value = -14

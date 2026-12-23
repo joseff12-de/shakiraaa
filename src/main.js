@@ -28,7 +28,7 @@ const ui = new UI({
   pause: () => game.pause(),
   quit: () => { audio.play('click'); game.menu() },
   share: () => ui.share(game.metres, game.caught),
-  language: () => { save.lang = save.lang === 'ru' ? 'en' : 'ru'; ui.translate(save.lang); persist() },
+  language: () => { save.lang = save.lang === 'ru' ? 'en' : 'ru'; ui.translate(save.lang); ui.menu(save); persist() },
   sound: () => { audio.start(); audio.mute(save.muted = !save.muted); ui.sound(save.muted); persist() },
   paint: livery => {
     if (!save.owned.includes(livery.id)) { save.carps -= livery.price; save.owned.push(livery.id) }
@@ -86,7 +86,7 @@ class Game {
   }
 
   clearRun() {
-    Object.assign(this, { stage: 0, health: 3, fuel: 60, score: 0, combo: 1, comboTime: 0, carps: 0, caught: 0, safe: 0, elapsed: 0, end: null, trophy: 0, slow: 0, hinted: {}, fuse: null, swing: 0 })
+    Object.assign(this, { stage: 0, health: 3, fuel: 60, score: 0, combo: 1, comboTime: 0, carps: 0, caught: 0, safe: 0, elapsed: 0, end: null, trophy: 0, slow: 0, hinted: {}, hintUntil: 0, lastCarp: -9, run: 0, fuse: null, swing: 0 })
     this.boat.reset()
     this.level.reset()
     this.fx.clear()
@@ -127,9 +127,12 @@ class Game {
     this.hintUntil = this.elapsed + seconds
   }
 
+  /** Scores at the current combo, then raises it. Returns the points awarded. */
   reward(points, combo = 0) {
-    this.score += points * this.combo
+    const won = points * this.combo
+    this.score += won
     if (combo) { this.combo = Math.min(5, this.combo + combo); this.comboTime = 6 }
+    return won
   }
 
   damage(x, eaten) {
@@ -155,10 +158,10 @@ class Game {
       level.drop(m)
       this.explode(m.x, m.z)
       pike.hurt(m.x > boat.x ? 1 : -1)
-      this.reward(150, 1)
+      const won = this.reward(150, 1)
       this.slow = .55
       audio.play('roar')
-      if (pike.health) { ui.shout('boom', ` +${150 * this.combo}`); this.hintOnce('hintAgain'); return }
+      if (pike.health) { ui.shout('boom', ` +${won}`); this.hintOnce('hintAgain'); return }
       this.caught++
       this.trophy = 4.6
       this.slow = 1.5
@@ -185,10 +188,9 @@ class Game {
         this.damage(ring.x, true)
         if (!this.end) { ui.shout('bite', '', 'bad'); this.toss(boat.x < ring.x ? -1 : 1, 9) }
       } else if (dx < RING + 2.2) {
-        this.reward(50, 1)
         this.fuel = Math.min(100, this.fuel + 10)
         this.slow = .5
-        ui.shout('dodge', ` +${50 * this.combo}`)
+        ui.shout('dodge', ` +${this.reward(50, 1)}`)
         audio.play('near')
       }
     }
@@ -221,15 +223,14 @@ class Game {
         Math.hypot(t.x + cx - boat.x, t.z + cz - (boat.z - 1.6)) - r - .72,
         Math.hypot(t.x + cx - boat.x, t.z + cz - (boat.z + 1.2)) - r - .92)))
       if (boat.y > t.top) {
-        if (Math.abs(t.x - boat.x) < 2 && Math.abs(dz) < 1.5 && !t.near) { t.near = true; this.reward(40, 1); ui.shout('jump', ` +${40 * this.combo}`) }
+        if (Math.abs(t.x - boat.x) < 2 && Math.abs(dz) < 1.5 && !t.near) { t.near = true; ui.shout('jump', ` +${this.reward(40, 1)}`) }
         continue
       }
       if (clearance < 0) this.crash(t)
       else if (!t.near && clearance < .95 && dz > 1.5 && t.kind !== 'buoy') {
         t.near = true
-        this.reward(25, 1)
         this.fuel = Math.min(100, this.fuel + 5)
-        ui.shout('near', ` +${25 * this.combo}`)
+        ui.shout('near', ` +${this.reward(25, 1)}`)
         audio.play(t.kind === 'tower' ? 'bell' : 'near')
         fx.burst(SPRAY, 8, { x: (t.x + boat.x) / 2, y: .3, z: boat.z }, { up: 5, out: 3 })
       }
@@ -254,7 +255,7 @@ class Game {
     this.level.drop(t)
     if (t.kind === 'carp') {
       this.carps++
-      this.run = this.elapsed - (this.lastCarp ?? -9) < 1 ? (this.run ?? 0) + 1 : 0
+      this.run = this.elapsed - this.lastCarp < 1 ? this.run + 1 : 0
       this.lastCarp = this.elapsed
       this.reward(10)
       audio.play('carp', this.run)
@@ -352,6 +353,7 @@ class Game {
       this.sea.stamp(boat.x, boat.z, 2, .8)
     }
     if (end.t < (end.eaten ? 2.6 : 2.4) || this.screen !== 'run') return
+    boat.speed = 0 // the distance is final from here on
     const record = this.score > save.best
     save.best = Math.max(save.best, Math.floor(this.score))
     save.carps += this.carps
