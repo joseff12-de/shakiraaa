@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#12343b">
+  <meta name="description" content="Гонка на моторке по затопленной деревне. За вами плывёт щука весом в тонну. Заманите её на мины. Бесплатно, в браузере.">
+  <meta property="og:title" content="Щука. Ты — наживка">
+  <meta property="og:description" content="Моторка, затопленная деревня и щука весом в тонну.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='4' fill='%23c8371f'/><path fill='%23efe3c8' d='M3 12c3-5 7.5-6 11-4.2 1.5.8 2.7 1.8 3.6 2.9L21 8c-.6 2.7-.6 5.3 0 8l-3.4-2.7c-.9 1.1-2.1 2.1-3.6 2.9C10.5 18 6 17 3 12Z'/></svg>">
+  <title>Щука. Ты — наживка</title>
+</head>
+<body data-screen="loading">
+  <canvas id="view"></canvas>
+
+  <section id="loading">
+    <h1 data-t="title">Щука</h1>
+    <p data-t="loading">Прогреваем мотор</p>
+    <div class="track"><span id="bar"></span></div>
+  </section>
+
+  <section id="menu">
+    <header>
+      <h1 data-t="title">Щука</h1>
+      <p data-t="tagline">Ты — наживка.</p>
+    </header>
+    <div class="deck">
+      <button class="primary" data-do="play" data-t="start">Завести мотор</button>
+      <div id="paints" role="group" data-label="paint"></div>
+      <p id="help"></p>
+    </div>
+  </section>
+
+  <div id="corner">
+    <span id="best" hidden><small data-t="best">Рекорд</small><b></b></span>
+    <span id="purse"><i data-icon="carp"></i><b></b></span>
+    <button id="lang" data-do="language" aria-label="Language">EN</button>
+    <button id="sound" data-do="sound" aria-label="Sound"></button>
+  </div>
+
+  <section id="hud">
+    <div id="tally"><output id="score">0</output><b id="combo">×1</b></div>
+    <div id="hunter"><b></b><i></i></div>
+    <div id="gear">
+      <div id="lives"></div>
+      <div id="fuel"><span></span></div>
+      <div id="catch"><i data-icon="carp"></i><b>0</b></div>
+    </div>
+    <button id="pause" data-do="pause" data-icon="pause" data-label="pause"></button>
+    <button id="boost" data-label="boost"><i data-icon="boost"></i></button>
+    <p id="hint" aria-live="polite"></p>
+    <div id="shouts"></div>
+  </section>
+
+  <section id="paused" class="card">
+    <h2 data-t="pause">Перекур</h2>
+    <button class="primary" data-do="play" data-t="resume">Поехали</button>
+    <button data-do="quit" data-t="quit">На берег</button>
+  </section>
+
+  <section id="over" class="card">
+    <h2 id="verdict"></h2>
+    <output id="total"></output>
+    <p id="newbest"></p>
+    <dl id="ledger"></dl>
+    <button class="primary" data-do="play" data-t="again">Ещё раз</button>
+    <div class="row">
+      <button data-do="share" data-t="share">Похвастаться</button>
+      <button data-do="quit" data-t="quit">На берег</button>
+    </div>
+  </section>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
