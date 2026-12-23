@@ -1,7 +1,7 @@
 // Entry point: wires the modules together, runs the rules and drives the camera.
 import './style.css'
 import { MathUtils, PerspectiveCamera, Scene, Vector3 } from 'three'
-import { loadAssets, textures } from './assets.js'
+import { loadAssets, textures, VIEW } from './assets.js'
 import { Audio } from './audio.js'
 import { Boat, LIVERIES, paintBoat } from './boat.js'
 import { DROP, Effects, GOLD, MIST, SPRAY } from './fx.js'
@@ -58,6 +58,7 @@ class Game {
     paintBoat(LIVERIES.find(l => l.id === save.livery) ?? LIVERIES[0])
     this.view = new Renderer(canvas, { high })
     this.camera = new PerspectiveCamera(60, 1, .3, 900)
+    this.camera.layers.enable(VIEW)
     this.scene = new Scene()
     this.overlay = new Scene()
     this.sky = new Sky(this.view.gl, this.scene, textures.sky)

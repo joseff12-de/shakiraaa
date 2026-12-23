@@ -1,17 +1,23 @@
 // Loads the packed Blender models. `models.boat.body` is a clone-ready node, keyed by file and node name;
-// `spawn(file)` returns a fresh copy of the whole model with its named parts.
-import { BufferAttribute, Group, RepeatWrapping, TextureLoader } from 'three'
+// `spawn(file)` returns a fresh copy of the whole model with its named parts. Scenery also gets a coarse
+// `twin` that shares its vertices and stands in for it in reflections, in shadows and far away.
+import { BufferAttribute, BufferGeometry, Group, RepeatWrapping, TextureLoader } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js'
 import { atmosphere } from './sky.js'
 
 const urls = import.meta.glob('./assets/*.glb', { eager: true, query: '?url', import: 'default' })
 const maps = import.meta.glob('./assets/*.webp', { eager: true, query: '?url', import: 'default' })
 const base = path => path.match(/(\w+)\.\w+$/)[1]
 
+/** Render layers: the camera adds VIEW to the default layer, the mirror and the shadow map add ECHO. */
+export const VIEW = 1, ECHO = 2
+
 export const models = {}
 export const textures = {}
 
+const HEROES = new Set(['boat', 'pike'])
 const GLOW = { lampglass: ['#ffb866', 6], buoylamp: ['#ff3b1c', 7], eye: ['#ffb01c', .45] }
 
 const sway = shader => {
@@ -58,7 +64,29 @@ function flatten(mesh) {
   mesh.scale.set(1, 1, 1)
 }
 
+// A quarter of the triangles over the same vertices.
+function coarsen(geometry) {
+  const { index, attributes, boundingBox, boundingSphere } = geometry, target = Math.floor(index.count / 12) * 3
+  const [indices] = MeshoptSimplifier.simplify(new Uint32Array(index.array), attributes.position.array, 3, target, .01, ['Permissive'])
+  geometry.coarse = Object.assign(new BufferGeometry(), { attributes, boundingBox, boundingSphere }).setIndex(new BufferAttribute(indices, 1))
+}
+
+/** Pairs a parented mesh with its coarse twin. Returns the switch between near and far detail. */
+export function twin(mesh) {
+  const far = mesh.clone()
+  far.geometry = mesh.geometry.coarse
+  mesh.layers.set(VIEW)
+  far.layers.set(ECHO)
+  mesh.parent.add(far)
+  return near => {
+    mesh.visible = near
+    near ? far.layers.disable(VIEW) : far.layers.enable(VIEW)
+  }
+}
+
 export async function loadAssets(onProgress) {
+  await MeshoptSimplifier.ready
+  MeshoptSimplifier.useExperimentalFeatures = true // 'Permissive'
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const jobs = [
     ...Object.entries(urls).map(async ([path, url]) => {
@@ -66,6 +94,7 @@ export async function loadAssets(onProgress) {
       scene.traverse(o => {
         if (!o.isMesh) return
         flatten(o)
+        if (!HEROES.has(file)) coarsen(o.geometry)
         o.castShadow = o.receiveShadow = true
         if (!seen.has(o.material)) seen.add(dress(o.material, file))
       })
@@ -81,10 +110,12 @@ export async function loadAssets(onProgress) {
   await Promise.all(jobs.map(j => j.then(() => onProgress(++done / jobs.length))))
 }
 
-export function spawn(file) {
-  const g = new Group()
+export function spawn(file, names = Object.keys(models[file])) {
+  const g = new Group(), meshes = []
   g.parts = {}
-  for (const [key, node] of Object.entries(models[file])) g.add(g.parts[key] = node.clone())
+  for (const name of names) g.add(g.parts[name] = models[file][name].clone())
+  g.traverse(o => { if (o.geometry?.coarse) meshes.push(o) })
+  g.twins = meshes.map(twin)
   return g
 }
 

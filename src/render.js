@@ -3,6 +3,7 @@ import {
   BufferAttribute, BufferGeometry, Color, DepthTexture, FloatType, HalfFloatType, LinearSRGBColorSpace, Matrix4, Mesh, NoBlending, OrthographicCamera, PCFShadowMap,
   PerspectiveCamera, Plane, Scene, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget,
 } from 'three'
+import { ECHO } from './assets.js'
 import { skyUniforms } from './sky.js'
 
 const triangle = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))
@@ -129,6 +130,7 @@ export class Renderer {
     this.fxaa = new Pass(FXAA, { tMap: null, uTexel: v() })
 
     this.mirrorCamera = new PerspectiveCamera()
+    this.mirrorCamera.layers.enable(ECHO)
     this.mirrorMatrix = new Matrix4()
   }
 
@@ -172,7 +174,7 @@ export class Renderer {
 
   frame({ scene, overlay, camera, sky, sea, time }) {
     const { gl } = this, dome = sky.dome, u = sea.uniforms
-    gl.shadowMap.needsUpdate = true
+    gl.shadowMap.needsUpdate = true // redrawn by the mirror pass, so from coarse twins
     camera.updateMatrixWorld()
 
     dome.visible = false

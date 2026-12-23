@@ -1,7 +1,7 @@
 // The flooded village: recycled wooded banks and an endless course of obstacles laid around a wandering safe lane.
 import { CatmullRomCurve3, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Raycaster, TubeGeometry, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { meshOf, models, spawn } from './assets.js'
+import { meshOf, models, spawn, twin } from './assets.js'
 import { atmosphere } from './sky.js'
 import { waveHeight } from './sea.js'
 
@@ -72,13 +72,14 @@ export class Level {
       const x = lerp(from, to, Math.random() ** bias), pz = z()
       return [x, groundAt(x, pz) - .12, pz, size * (1 - vary / 2 + Math.random() * vary), Math.random() * 6.28, spread(.06)]
     })
-    g.add(scatter(meshOf('spruce'), plant(34, 9, 46, 1.15, .7, 1.4)), scatter(meshOf('birch'), plant(11, 4.5, 20, 1.1, .5)))
     const reeds = plant(30, -1.6, 1.6, 1, .6).map(p => [p[0], Math.max(p[1], -.7), ...p.slice(2)])
-    g.add(scatter(meshOf('reeds'), reeds))
+    const plants = [scatter(meshOf('spruce'), plant(34, 9, 46, 1.15, .7, 1.4)), scatter(meshOf('birch'), plant(11, 4.5, 20, 1.1, .5)), scatter(meshOf('reeds'), reeds)]
+    g.add(...plants)
+    g.twins = plants.map(twin)
     if (side < 0) {
       this.wire ??= new Mesh(wires(), atmosphere(new MeshStandardMaterial({ color: '#14181a', roughness: .6 })))
       const line = new Group()
-      for (const dz of [0, 32]) { const p = spawn('pole'); p.position.z = dz; line.add(p) }
+      for (const dz of [0, 32]) { const p = spawn('pole'); p.position.z = dz; line.add(p); g.twins.push(...p.twins) }
       line.add(this.wire.clone())
       line.position.set(-3.4, -.4, min.z)
       g.add(line)
@@ -87,6 +88,7 @@ export class Level {
       house.position.set(-1.2, -.5, spread(40))
       house.rotation.set(.05, spread(1.2), spread(.24))
       g.add(house)
+      g.twins.push(...house.twins)
     }
     if (side < 0) g.rotation.y = Math.PI
     g.side = side
@@ -105,11 +107,8 @@ export class Level {
 
   add(kind, x, z, extra = {}) {
     const k = KINDS[kind]
-    let node
-    if (k.part) {
-      node = new Group().add(models[k.model][k.part].clone())
-      node.children[0].position.set(0, 0, 0)
-    } else node = spawn(k.model)
+    const node = spawn(k.model, k.part && [k.part])
+    if (k.part) node.parts[k.part].position.set(0, 0, 0)
     const t = { kind, ...k, node, x, z, y: 0, phase: Math.random() * 6.28, ...extra }
     if (kind === 'rockA' || kind === 'rockB') { node.rotation.y = Math.random() * 6.28; node.scale.setScalar(.95 + Math.random() * .25) }
     if (kind === 'snag') node.rotation.y = Math.random() * 6.28
@@ -189,14 +188,16 @@ export class Level {
 
   update(dt, time, boat, stage, hunted, hurt) {
     while (this.cursor > boat.z - 330) this.extend(stage, hunted, hurt)
-    for (const { position } of this.chunks) {
+    for (const { position, twins } of this.chunks) {
       while (position.z > boat.z + this.back) position.z -= CHUNK * CHUNKS
       while (position.z < boat.z + this.back - CHUNK * CHUNKS) position.z += CHUNK * CHUNKS
+      for (const near of twins) near(Math.abs(position.z - boat.z) < 75)
     }
     for (const t of this.things) {
       if (t.z > boat.z + 26) this.drop(t)
       if (t.gone) continue
       const { node } = t
+      for (const near of node.twins) near(boat.z - t.z < 60)
       if (t.float !== undefined) {
         node.position.y = waveHeight(t.x, t.z) + t.float
         node.rotation.set(Math.sin(time * 1.3 + t.phase) * .10, t.phase + time * (t.pickup ? 1.4 : .1), Math.cos(time * 1.1 + t.phase) * .10)
