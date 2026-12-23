@@ -10,7 +10,7 @@ async function boot() {
   const step = dt => { if (auto) bot(g, ui); else ui.read(); if (g.inp.dash) { g.inp.dash = false; if (!ui.ov) g.doDash(); } if (!ui.ov || ui.ov.classList.contains('end')) g.update(dt); g.camera(dt); ui.frame(dt); };
   const draw = dt => R.render(dt); window.__game = { g, ui, R, w, fx, step, draw, manual: false };
   // Прогрев шейдеров, чтобы не было рывка на старте
-  g.camera(0); g.update(1 / 60); for (const h of Object.values(g.h)) h.warm?.(); await R.r.compileAsync(R.scene, R.cam).catch(() => {}); draw(0); L.classList.add('off'); setTimeout(() => L.remove(), 1000); window.__ready = true;
+  document.fonts?.load('700 20px "Alegreya Sans"', '0123456789').catch(() => {}); g.camera(0); g.update(1 / 60); for (const h of Object.values(g.h)) h.warm?.(); await R.r.compileAsync(R.scene, R.cam).catch(() => {}); draw(0); L.classList.add('off'); setTimeout(() => L.remove(), 1000); window.__ready = true;
   let last = performance.now(); const loop = now => { requestAnimationFrame(loop); if (window.__game.manual) return; const raw = (now - last) / 1000; last = now; if (document.hidden) return; const dt = Math.max(0, Math.min(raw, .05)); acc = dt; step(acc); draw(dt); R.adapt(raw); }; requestAnimationFrame(loop);
 }
 boot().catch(e => { console.error(e); L.querySelector('.ltxt').textContent = 'WebGL 2: ' + e.message; });
