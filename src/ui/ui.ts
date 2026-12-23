@@ -336,7 +336,7 @@ export class UI {
     if (p.lang || p.quality || p.shake != null || p.touch) this.renderOverlay();
   }
 
-  private slider(label: string, id: 'music' | 'sfx') {
+  private slider(label: string, id: 'music' | 'sfx' | 'blur') {
     const out = h('output', {}, String(Math.round(this.save.settings[id] * 10)));
     const inp = h('input', { type: 'range', min: 0, max: 10, step: 1, value: Math.round(this.save.settings[id] * 10), 'data-id': id, 'aria-label': label });
     inp.addEventListener('input', () => { out.textContent = inp.value; this.set({ [id]: +inp.value / 10 }); if (id === 'sfx') this.cb.sfx('click'); });
@@ -351,7 +351,7 @@ export class UI {
       h('header', { class: 'sheet-h' }, h('h2', {}, t.settings), this.btn(t.close, () => this.closeOverlay(), { cls: 'b-line', id: 'close', sfx: 'back', auto: true })),
       h('div', { class: 'sheet-b' },
         this.seg(t.quality, [['low', t.q.low], ['medium', t.q.medium], ['high', t.q.high]], s.quality, (v) => this.set({ quality: v }), 'q'),
-        this.slider(t.music, 'music'), this.slider(t.sfx, 'sfx'),
+        this.slider(t.blur, 'blur'), this.slider(t.music, 'music'), this.slider(t.sfx, 'sfx'),
         this.seg(t.shake, [[true, t.on], [false, t.off]], s.shake, (v) => this.set({ shake: v }), 'shake'),
         this.seg(t.touch, [['auto', t.touchAuto], ['on', t.on], ['off', t.off]], s.touch, (v) => this.set({ touch: v }), 'touch'),
         this.seg(t.language, [['en', 'English'], ['ru', 'Русский']], s.lang, (v) => this.set({ lang: v }), 'lang'),

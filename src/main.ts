@@ -191,6 +191,7 @@ class Game {
     this.save.settings = s;
     persist(this.save);
     this.stage.setQuality(s.quality);
+    this.stage.blur = s.blur;
     this.audio.setVolumes(s.music, s.sfx);
     this.cam.shakeEnabled = s.shake;
     document.documentElement.lang = s.lang;

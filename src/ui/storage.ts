@@ -9,7 +9,7 @@ export function defaultSave(): SaveData {
   const coarse = media('(pointer: coarse)');
   return {
     medals: {}, best: {}, ghosts: {}, car: 'cigar', color: '#b3170f', name: '', difficulty: 1, seenHowTo: false,
-    settings: { quality: coarse ? 'medium' : 'high', music: 0.7, sfx: 0.9, shake: !media('(prefers-reduced-motion: reduce)'), lang: ru ? 'ru' : 'en', touch: 'auto' },
+    settings: { quality: coarse ? 'medium' : 'high', music: 0.7, sfx: 0.9, blur: 0.2, shake: !media('(prefers-reduced-motion: reduce)'), lang: ru ? 'ru' : 'en', touch: 'auto' },
   };
 }
 
@@ -35,7 +35,7 @@ export function loadSave(): SaveData {
     seenHowTo: raw.seenHowTo === true,
     settings: {
       quality: oneOf(s.quality, ['low', 'medium', 'high'] as const, d.settings.quality),
-      music: unit(s.music, d.settings.music), sfx: unit(s.sfx, d.settings.sfx),
+      music: unit(s.music, d.settings.music), sfx: unit(s.sfx, d.settings.sfx), blur: unit(s.blur, d.settings.blur),
       shake: typeof s.shake === 'boolean' ? s.shake : d.settings.shake,
       lang: oneOf(s.lang, ['en', 'ru'] as const, d.settings.lang),
       touch: oneOf(s.touch, ['auto', 'on', 'off'] as const, d.settings.touch),

@@ -27,6 +27,7 @@ const depthTarget = (n: number) => { const t = new THREE.WebGLRenderTarget(n, n,
 export class Stage {
   readonly renderer: THREE.WebGLRenderer; readonly scene = new THREE.Scene(); readonly camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.05, 260); readonly dynamicRoot = new THREE.Group();
   fx = { boost: 0, shake: 0, fade: 0 };
+  /** Background blur from the settings: 0 = everything sharp, 1 = full macro lens. */ blur = 0.2;
   private q: Quality; private post: Post; private def: TrackDef | null = null; private env: Env | null = null; private road: RoadBuild | null = null; private room: Room | null = null;
   private staticRoot = new THREE.Group(); private tableRoot = new THREE.Group(); private keyLight: THREE.SpotLight | THREE.DirectionalLight | null = null; private junk: { dispose(): void }[] = [];
   private depthScene = new THREE.Scene(); private depthMat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
@@ -215,13 +216,14 @@ alb *= 1. - msk.r*.55; alb *= mix(.93, 1.05, grime); diffuseColor.rgb = alb;`,
     const q0 = c.quaternion.clone(); if (this.fx.shake > 0) { const k = this.fx.shake * 0.006, t = this.clock * 31; c.rotateX(Math.sin(t * 1.7) * k); c.rotateY(Math.sin(t * 1.3 + 2) * k); c.rotateZ(Math.sin(t + 5) * k * 1.5); }
     c.updateMatrixWorld(); if (this.def && this.env) {
       this.scene.updateMatrixWorld(); if (this.statDirty) this.staticShadow(); this.dynamicShadow(); this.mirrorPass(); this.room?.update(c, dt, this.h * r.getPixelRatio());
-      const v = this.focus.clone().applyMatrix4(c.matrixWorldInverse), d = this.hasFocus ? Math.max(0.3, -v.z) : 6; this.post.focus(d, 0.36 + d * 0.05, this.hasFocus ? this.focusK : 0);
+      const v = this.focus.clone().applyMatrix4(c.matrixWorldInverse), d = this.hasFocus ? Math.max(0.3, -v.z) : 6; this.post.focus(d, 0.36 + d * 0.05 + (1 - this.blur) * 1.2, this.hasFocus ? this.focusK : 0, this.blur);
     }
     this.post.render(dt, this.fx); c.quaternion.copy(q0);
   }
   private adapt(dt: number) {
     if (!this.adaptive || dt <= 0 || dt > 0.25 || document.hidden) return; this.ema += (dt * 1000 - this.ema) * 0.05; this.cool -= dt; if (this.cool > 0) return;
-    if (this.ema > 21 && this.scaleDpr > 0.55) { this.scaleDpr = Math.max(0.55, this.scaleDpr - (this.ema > 30 ? 0.15 : 0.08)); this.cool = 1.5; this.resize(); } else if (this.ema < 14 && this.scaleDpr < 1) { this.scaleDpr = Math.min(1, this.scaleDpr + 0.05); this.cool = 5; this.resize(); }
+    const floor = Math.max(0.55, Math.min(1, 0.8 / Math.min(devicePixelRatio || 1, CFG[this.q].dpr))); // never softer than 0.8 of a CSS pixel
+    if (this.ema > 21 && this.scaleDpr > floor) { this.scaleDpr = Math.max(floor, this.scaleDpr - (this.ema > 30 ? 0.15 : 0.08)); this.cool = 1.5; this.resize(); } else if (this.ema < 14 && this.scaleDpr < 1) { this.scaleDpr = Math.min(1, this.scaleDpr + 0.05); this.cool = 5; this.resize(); }
   }
 }
 

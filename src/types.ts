@@ -103,7 +103,7 @@ export interface Race {
   dispose(): void;
 }
 
-export interface Settings { quality: Quality; music: number; sfx: number; shake: boolean; lang: 'en' | 'ru'; touch: 'auto' | 'on' | 'off' }
+export interface Settings { quality: Quality; music: number; sfx: number; /** background blur, 0 = off, 1 = full macro lens */ blur: number; shake: boolean; lang: 'en' | 'ru'; touch: 'auto' | 'on' | 'off' }
 export interface SaveData {
   medals: Record<string, 0 | 1 | 2 | 3>;    // track -> best race medal (3 gold)
   best: Record<string, number>;            // track -> best lap time (s)

@@ -27,14 +27,14 @@ float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(.06711056, .0058371
 void main(){ vec4 c0 = textureLod(tA, vUv, 0.); float ph = ign(gl_FragCoord.xy)*6.2831853; vec3 cf = c0.rgb*.0001; float wf = .0001; vec3 cn = vec3(0); float wn = 0., cov = 0.; float px = uPx.y;
  for (int i = 0; i < ${taps}; i++){ float r = sqrt((float(i) + .5)/float(${taps})), t = float(i)*2.39996323 + ph*.35; vec2 o = r*uF.w*vec2(cos(t)*uA, sin(t)); vec4 s = textureLod(tA, vUv + o, 0.); float d = r*uF.w; float hi = 1. + min(max(s.r, max(s.g, s.b)), 8.)*.22;
   float kf = smoothstep(d - px*1.5, d + px*1.5, min(max(s.a, 0.), max(c0.a, 0.) + px)) ; kf *= hi; cf += s.rgb*kf; wf += kf;
-  float kn = smoothstep(d - px*2., d + px*2., -s.a); cov += kn; kn *= hi; cn += s.rgb*kn; wn += kn; }
+  float kn = smoothstep(d - px*2., d + px*2., -s.a)*smoothstep(0., px*.6, -s.a); cov += kn; kn *= hi; cn += s.rgb*kn; wn += kn; }
  float an = clamp(cov/float(${taps})*3.2, 0., 1.); vec3 f = cf/wf; gl_FragColor = vec4(wn > 0. ? mix(f, cn/wn, an) : f, an); }`, { tA: { value: this.a.texture } });
     this.comp = mk(`varying vec2 vUv; uniform sampler2D tC, tB; uniform vec2 uPx; uniform float uCA, uBoost; ${COC}
 void main(){ vec2 q = vUv - .5; float r2 = dot(q, q); vec2 ca = q*r2*uCA; vec4 c = textureLod(tC, vUv, 0.); c.r = textureLod(tC, vUv + ca, 0.).r; c.b = textureLod(tC, vUv - ca, 0.).b;
  if (uBoost > .01) { vec3 s = c.rgb; float k = 1., m = smoothstep(.06, .32, r2)*uBoost; for (int i = 1; i < 7; i++) { s += textureLod(tC, vUv - q*m*.02*float(i), 0.).rgb; k += 1.; } c.rgb = mix(c.rgb, s/k, smoothstep(0., .1, m)); }
  #if ${taps} > 0
  vec4 b = vec4(0); for (int i = 0; i < 4; i++) b += textureLod(tB, vUv + (vec2(i & 1, i >> 1) - .5)*uPx*1.1, 0.)*.25;
- float k = coc(vUv); float a = max(smoothstep(uPx.y*.35, uPx.y*1.6, max(k, 0.)), max(b.a, smoothstep(uPx.y*.5, uPx.y*2.2, -k))); c.rgb = mix(c.rgb, b.rgb, a);
+ float k = coc(vUv); float a = max(smoothstep(uPx.y*.35, uPx.y*1.6, max(k, 0.)), max(b.a, smoothstep(uPx.y*.5, uPx.y*2.2, -k))); c.rgb = mix(c.rgb, b.rgb, uF.w > 1e-5 ? a : 0.);
  #endif
  gl_FragColor = vec4(c.rgb, 1.); }`, { tC: { value: null }, tB: { value: this.b.texture } });
     this.fullscreenMaterial = this.comp; this.taps = taps;
@@ -44,7 +44,7 @@ void main(){ vec2 q = vUv - .5; float r2 = dot(q, q); vec2 ca = q*r2*uCA; vec4 c
   override setSize(w: number, h: number) { const s = this.scaleRes; this.a.setSize(Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))); this.b.setSize(this.a.width, this.a.height); this.u.uPx.value.set(1 / this.a.width, 1 / this.a.height); this.u.uA.value = h / w; }
   override render(r: THREE.WebGLRenderer, input: THREE.WebGLRenderTarget, output: THREE.WebGLRenderTarget | null) {
     this.u.uNF.value.set(this.cam.near, this.cam.far, 0, 0);
-    if (this.taps > 0) { this.pre.uniforms.tC.value = input.texture; this.draw(r, this.pre, this.a); this.draw(r, this.blur, this.b); }
+    if (this.taps > 0 && this.u.uF.value.w > 1e-5) { this.pre.uniforms.tC.value = input.texture; this.draw(r, this.pre, this.a); this.draw(r, this.blur, this.b); }
     this.comp.uniforms.tC.value = input.texture; this.draw(r, this.comp, this.renderToScreen ? null : output);
   }
   private draw(r: THREE.WebGLRenderer, m: THREE.ShaderMaterial, t: THREE.WebGLRenderTarget | null) { this.fullscreenMaterial = m; r.setRenderTarget(t); r.render(this.scene, this.camera); }
@@ -91,11 +91,12 @@ export class Post {
     const u = this.print.uniforms; u.get('uExp')!.value = g.exposure * 1.25; u.get('uSat')!.value = g.saturation; u.get('uVig')!.value = g.vignette; (u.get('uLift')!.value as THREE.Vector3).set(...g.lift); (u.get('uGain')!.value as THREE.Vector3).set(...g.gain); (u.get('uTint')!.value as THREE.Color).set(g.focusTint ?? '#ffffff');
     this.bloom.intensity = g.bloom * 1.3; this.bloom.luminanceMaterial.threshold = 1.7 / g.exposure;
   }
-  focus(dist: number, half: number, strength: number) { this.lens.u.uF.value.set(dist, half, 0.024 * strength, this.q === 'high' ? 0.017 : 0.012); }
+  focus(dist: number, half: number, strength: number, blur: number) { this.blur = blur; this.lens.u.uF.value.set(dist, half, 0.024 * strength * blur, (this.q === 'high' ? 0.017 : 0.012) * blur); }
+  private blur = 1;
   setSize(w: number, h: number) { this.composer.setSize(w, h, false); }
   render(dt: number, fx: { boost: number; fade: number }) {
     this.t = (this.t + dt) % 10; this.grain.uniforms.get('uT')!.value = Math.floor(this.t * 24) / 24; this.print.uniforms.get('uFade')!.value = 1 - THREE.MathUtils.clamp(fx.fade, 0, 1);
-    this.lens.u.uCA.value = this.q === 'low' ? 0.003 : 0.006 + fx.boost * 0.02; this.lens.u.uBoost.value = this.q === 'low' ? 0 : fx.boost; this.composer.render(dt);
+    this.lens.u.uCA.value = this.q === 'low' ? 0.003 : 0.006 + fx.boost * 0.02; this.lens.u.uBoost.value = this.q === 'low' ? 0 : fx.boost * this.blur; this.composer.render(dt);
   }
   dispose() { this.composer.dispose(); }
 }
